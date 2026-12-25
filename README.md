@@ -26,10 +26,8 @@ curl -fsSL https://raw.githubusercontent.com/bladescorp/exitlag-kit/main/get.sh 
 ```
 
 It waits for you to download the ExitLag installer if it isn't in your Downloads folder, asks for your
-sudo password, installs everything and asks which game to route. Then press **Super+Space** (or open
+sudo password and installs the app. It does not choose any game for you. Then press **Super+Space** (or open
 your app menu) and type **ExitLag**. Run the same command again to update.
-
-For Spiral Knights Europe: add `-s -- --sk-europe` after `bash`.
 
 Read [get.sh](get.sh) first if you don't like piping a script into a shell. By hand:
 
@@ -41,7 +39,7 @@ exitlag-kit setup
 exitlag-kit on
 ```
 
-Sign in, pick your game and apply its route **before** the game connects.
+Sign in. To route a game, see [Telling it which game to route](#telling-it-which-game-to-route).
 
 ## Window and tray (Hyprland)
 
@@ -75,7 +73,9 @@ EXITLAG_KIT_KEEP=1 exitlag-kit install ~/Downloads/SetupExitLag-5.25.0-x64.exe
 
 ## Telling it which game to route
 
-Either start the game through ExitLag with a Steam launch option (works for any game ExitLag knows):
+Unlike on Windows, picking a game inside ExitLag is not enough: Linux also has to know which traffic
+is the game's. The order matters: open ExitLag, sign in, pick the game and apply its route, and only
+then start the game. Either start the game through ExitLag with a Steam launch option (works for any game ExitLag knows):
 
 ```
 exitlag-run GAME-ID -- %command%
@@ -86,7 +86,6 @@ or capture it by its server ports, with no change to how you start it:
 ```sh
 exitlag-kit find warframe              # look up the id and whether it has ports
 exitlag-kit setup --games GAME-ID      # only for games that list ports
-exitlag-kit setup --sk-europe          # Spiral Knights, Europe server only
 ```
 
 `setup` replaces the earlier choice. Run it again after upgrading the package.
@@ -97,7 +96,7 @@ exitlag-kit setup --sk-europe          # Spiral Knights, Europe server only
 also check that the game stays connected and that status reports no dropped connections.
 
 Then **compare your in-game ping with and without it**. If your normal route is already good, ExitLag
-can make it worse. In the one setup this was measured on (US to Spiral Knights Europe) it went from
+can make it worse. In the one setup this was measured on it went from
 about 110 ms to 130-135 ms.
 
 ## Stopping and removing
@@ -124,5 +123,6 @@ Two small patches (`*.patch`): the debug commands above, and support for a read-
 
 On Arch: a clean install and ExitLag's start to the sign-in screen from the package, and upstream's
 end-to-end routing test (a stand-in in ExitLag's place) with the patched component. A real game was
-routed only with unpatched upstream 0.3.0 (Spiral Knights). `setup` from this package, other games and
-other distributions are untested.
+routed only with unpatched upstream 0.3.0, and `setup` from this package ran with games captured by
+port. `exitlag-run` and use after sign-in are untested with this package, as are other games and
+distributions.

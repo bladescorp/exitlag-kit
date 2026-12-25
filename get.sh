@@ -3,7 +3,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/bladescorp/exitlag-kit/main/get.sh | bash
 #
-# Run it again to update. Options go after `bash -s --`:  --sk-europe  |  --games ID,...
+# It installs the ExitLag app and nothing else: no games are chosen for you. Run it again to update.
 set -euo pipefail
 
 main() {
@@ -13,7 +13,6 @@ main() {
   step() { printf '\n==> %s\n' "$*"; }
   die() { echo "error: $*" >&2; exit 1; }
 
-  case ${1:-} in ''|--sk-europe|--games) ;; *) die "unknown option '$1' (--sk-europe or --games ID,...)" ;; esac
   ((EUID != 0)) || die "run this as your normal user, not with sudo"
   command -v pacman >/dev/null || die "this installer is for Arch Linux and distributions based on it"
   [[ $(uname -m) == x86_64 ]] || die "x86_64 only"
@@ -25,6 +24,7 @@ main() {
   if ((!installed)); then
     step "Looking for the ExitLag installer ($exe_name)"
     local dl; dl=$(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME/Downloads")
+    [[ -n $dl && ${dl%/} != "$HOME" ]] || dl=$HOME/Downloads   # xdg-user-dir says $HOME when unset
     exe=$dl/$exe_name
     if [[ ! -s $exe ]]; then
       echo "Not there yet. Sign in at exitlag.com, download the Windows installer and save it to $dl"
@@ -55,9 +55,7 @@ main() {
   fi
 
   step "Setting up the routing service"
-  if (($#)); then
-    exitlag-kit setup "$@"
-  elif [[ -f $unit ]]; then
+  if [[ -f $unit ]]; then
     # already set up: keep the earlier choice of games
     local games file=()
     games=$(sed -n 's/^ExecStart=.* --games \([^ ]*\).*/\1/p' "$unit")
@@ -67,7 +65,7 @@ main() {
     fi
     sudo /usr/lib/exitlag-kit/redirector/system-install.sh --games "${games:-,}" "${file[@]}"
   else
-    choose_game
+    exitlag-kit setup
   fi
 
   # Hyprland: one line in your config so ExitLag tiles like other windows (harmless once removed)
@@ -81,24 +79,9 @@ main() {
 
   step "Done"
   echo "Press Super+Space and type ExitLag (other desktops: your app menu)."
-  echo "The first time: sign in with Google or Discord, pick your game and apply its route."
-}
-
-# ask which game to capture by its ports; games without ports use a Steam launch option instead
-choose_game() {
-  local name='' id='' line
-  { read -rp "Game to route (part of its name, Enter to skip): " name </dev/tty; } 2>/dev/null || true
-  if [[ -n $name ]]; then
-    exitlag-kit find "$name" | head -20
-    read -rp "Its id (first column, Enter to skip): " id </dev/tty || true
-  fi
-  line=$([[ -z $id ]] || exitlag-kit find "$id" | awk -v id="$id" '$1 == id')
-  if [[ -n $line && $line != *"exitlag-run only"* ]]; then
-    exitlag-kit setup --games "$id"
-  else
-    exitlag-kit setup
-    echo "For a Steam game, set this as its launch option:  exitlag-run ${id:-GAME-ID} -- %command%"
-  fi
+  echo "To route a game, first add this to its Steam launch options:"
+  echo "  exitlag-run GAME-ID -- %command%      (exitlag-kit find NAME shows the id)"
+  echo "Then open ExitLag, sign in, pick the game, apply its route, and only then start the game."
 }
 
 main "$@"

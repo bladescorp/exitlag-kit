@@ -2,7 +2,7 @@
 # exitlag-kit: run the ExitLag Windows client on Linux (unofficial, not affiliated with ExitLag).
 #
 #   exitlag-kit install [SetupExitLag-5.25.0-x64.exe]   put ExitLag in a private Wine prefix
-#   exitlag-kit setup [--sk-europe | --games ID,...]    install the routing service (sudo)
+#   exitlag-kit setup [--games ID,...]                  install the routing service (sudo)
 #   exitlag-kit slim                                    drop unused Windows files (install does this)
 #   exitlag-kit find NAME                               look up a game's id
 #   exitlag-kit on                                      start ExitLag
@@ -99,12 +99,8 @@ setup_cmd() {
   local args=(--games ,)   # no ports: only games started with exitlag-run
   case ${1:-} in
     '') ;;
-    --sk-europe)
-      local ids
-      ids=$(python3 -I -c 'import json,sys; print(",".join(json.load(open(sys.argv[1]))))' "$SHARE/sk-europe.json") || exit 1
-      args=(--games "$ids" --games-file "$SHARE/sk-europe.json") ;;
     --games) args=(--games "${2:?--games needs a list of ids}") ;;
-    *) die "setup takes --sk-europe or --games ID,..." ;;
+    *) die "setup takes --games ID,... or nothing" ;;
   esac
   sudo "$APP/redirector/system-install.sh" "${args[@]}"
 }

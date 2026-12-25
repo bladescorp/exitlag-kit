@@ -1,7 +1,7 @@
 post_install() {
   echo "Next, as your own user:"
   echo "  exitlag-kit install ~/Downloads/SetupExitLag-5.25.0-x64.exe"
-  echo "  exitlag-kit setup        (or: exitlag-kit setup --sk-europe)"
+  echo "  exitlag-kit setup"
   echo "  exitlag-kit on"
 }
 post_upgrade() {

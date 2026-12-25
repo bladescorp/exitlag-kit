@@ -1,6 +1,6 @@
 # Maintainer: bladescorp
 pkgname=exitlag-kit
-pkgver=0.4.0
+pkgver=0.5.0
 pkgrel=1
 pkgdesc="Run the ExitLag Windows client on Linux (unofficial, not affiliated with ExitLag)"
 arch=(x86_64)
@@ -13,9 +13,9 @@ install=exitlag-kit.install
 options=(!strip !debug)
 _commit=ab6680d864aa1b1ea4b457c6ee1b26ac5fbd29ad   # femoral/exitlag-linux v0.3.0
 source=("exitlag-linux::git+https://github.com/femoral/exitlag-linux.git#commit=$_commit"
-        exitlag-kit exitlag-kit.desktop sk-europe.json LICENSE
+        exitlag-kit exitlag-kit.desktop LICENSE
         no-debug-commands.patch readonly-root.patch hyprland.lua)
-sha256sums=('SKIP' '663843dbeeccf496e9bfd3bbc11b55921ad514db9bef9152ebbac610837f250b' '41fe831eda2cd334e35f76987995fe6f30faf409e8ae5c1dc33058f908a54725' '6d29af3cdfefb53964544ddbc3bb94f3d1c51cb9f12212859299ab7db7ac32ee' '9be55ebb7dc71e574d268ebdeb84416233696fe0545ee09da4b9e7565395819a' 'f1b8346f9cf86694c9925fa249e677d22c366ba62599ae100930b3891fba7c69' 'a1f0db07f16299c6bec9276c07da3ee84706bab36d9c0b1fea7daf125336f43a' 'e09b74f857a511a56b81d93e9710d6f36d9514d42743e821c408ef9889474bb1')
+sha256sums=('SKIP' '03e30f97aff64aeec43f0dbae44f7552c16f0a0c285d69232a0f02dcf6702e58' '41fe831eda2cd334e35f76987995fe6f30faf409e8ae5c1dc33058f908a54725' '9be55ebb7dc71e574d268ebdeb84416233696fe0545ee09da4b9e7565395819a' 'f1b8346f9cf86694c9925fa249e677d22c366ba62599ae100930b3891fba7c69' 'a1f0db07f16299c6bec9276c07da3ee84706bab36d9c0b1fea7daf125336f43a' 'e09b74f857a511a56b81d93e9710d6f36d9514d42743e821c408ef9889474bb1')
 
 prepare() {
   cd exitlag-linux
@@ -40,7 +40,6 @@ package() {
   install -m755 shim/build/{nfapi.dll,nfextlag.sys,standin.exe} "$lib/shim/build/"
   install -Dm755 "$srcdir/exitlag-kit" "$pkgdir/usr/bin/exitlag-kit"
   install -Dm644 "$srcdir/exitlag-kit.desktop" "$pkgdir/usr/share/applications/exitlag-kit.desktop"
-  install -Dm644 "$srcdir/sk-europe.json" "$pkgdir/usr/share/$pkgname/sk-europe.json"
   install -Dm644 "$srcdir/hyprland.lua" "$pkgdir/usr/share/$pkgname/hyprland.lua"
   install -Dm644 "$srcdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE.exitlag-linux"
