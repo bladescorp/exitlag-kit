@@ -41,6 +41,22 @@ exitlag-kit on
 
 Sign in. To route a game, see [Telling it which game to route](#telling-it-which-game-to-route).
 
+## Updates
+
+Opening ExitLag checks GitHub once a day for a newer release of this package. If there is one, a
+terminal asks to install it: press Enter, then type your password. `exitlag-kit update` does the same
+by hand. Turn the check off with `EXITLAG_KIT_NO_UPDATE_CHECK=1`.
+
+**A new ExitLag version does not arrive the day it comes out.** Each version needs new work in the
+Linux layer ([exitlag-linux](https://github.com/femoral/exitlag-linux)) and then a release here. When
+such a release is installed, the update asks you to download the new ExitLag installer from your
+account and does the rest. If ExitLag stops accepting the old version before then, it will not work
+until support arrives.
+
+Maintainers: a daily workflow opens an issue when upstream has a new release. Nothing is published
+automatically, because this code runs as root on users' PCs. GitHub switches scheduled workflows off
+after 60 days without repository activity; re-enable it on the Actions tab.
+
 ## Window and tray (Hyprland)
 
 The installer adds one line to `~/.config/hypr/hyprland.lua` that loads
@@ -88,7 +104,7 @@ exitlag-kit find warframe              # look up the id and whether it has ports
 exitlag-kit setup --games GAME-ID      # only for games that list ports
 ```
 
-`setup` replaces the earlier choice. Run it again after upgrading the package.
+`setup` replaces the earlier choice. After upgrading the package by hand, run `exitlag-kit update`.
 
 ## Check that it works, and whether it helps
 
@@ -125,4 +141,4 @@ On Arch: a clean install and ExitLag's start to the sign-in screen from the pack
 end-to-end routing test (a stand-in in ExitLag's place) with the patched component. A real game was
 routed only with unpatched upstream 0.3.0, and `setup` from this package ran with games captured by
 port. `exitlag-run` and use after sign-in are untested with this package, as are other games and
-distributions.
+distributions. The update paths were tested with stand-ins only; no newer supported ExitLag exists yet.

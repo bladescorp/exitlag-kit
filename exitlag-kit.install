@@ -5,7 +5,7 @@ post_install() {
   echo "  exitlag-kit on"
 }
 post_upgrade() {
-  echo "Run 'exitlag-kit setup' again (with the same options) to update the routing service."
+  echo "If you upgraded by hand, run: exitlag-kit update"
 }
 pre_remove() {
   # setup writes outside pacman's sight (/usr/local, /etc): take that out again

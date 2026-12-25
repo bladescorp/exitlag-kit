@@ -4,6 +4,7 @@
 #   exitlag-kit install [SetupExitLag-5.25.0-x64.exe]   put ExitLag in a private Wine prefix
 #   exitlag-kit setup [--games ID,...]                  install the routing service (sudo)
 #   exitlag-kit slim                                    drop unused Windows files (install does this)
+#   exitlag-kit update                                  get the newest release
 #   exitlag-kit find NAME                               look up a game's id
 #   exitlag-kit on                                      start ExitLag
 #   exitlag-kit off [-f]                                stop it (-f: even with a game connected)
@@ -18,11 +19,20 @@ export EXITLAG_STATE=${EXITLAG_STATE:-${XDG_DATA_HOME:-$HOME/.local/share}/exitl
 export EXITLAG_DEPS=host
 UNIT=exitlag-redirect.service
 VERSION=5.25.0
+REPO=https://github.com/bladescorp/exitlag-kit
+GET=https://raw.githubusercontent.com/bladescorp/exitlag-kit/main/get.sh
 
 die() { echo "exitlag-kit: $*" >&2; notify "$*"; exit 1; }
 notify() { [[ -t 1 ]] || ! command -v notify-send >/dev/null || notify-send "ExitLag" "$*"; }
-installed() { [[ -d $EXITLAG_STATE/home/pfx/drive_c/exitlag ]]; }
+# the folder alone can be left over from a failed install: the version file, or the backup of ExitLag's
+# own driver (made only after its installer succeeded), says the install got through
+installed() {
+  [[ -d $EXITLAG_STATE/home/pfx/drive_c/exitlag &&
+     ( -f $EXITLAG_STATE/exitlag-version || -f $EXITLAG_STATE/original/nfapi.dll ) ]]
+}
 running() { pgrep -f -- "bwrap .*--bind $EXITLAG_STATE/home /home/sbx" >/dev/null; }
+# copies made before the version was recorded can only be 5.25.0
+installed_version() { ! installed || cat "$EXITLAG_STATE/exitlag-version" 2>/dev/null || echo 5.25.0; }
 
 install_cmd() {
   local exe=${1:-$HOME/Downloads/SetupExitLag-$VERSION-x64.exe}
@@ -32,18 +42,73 @@ install_cmd() {
   running && die "stop ExitLag first: exitlag-kit off"
   mkdir -p "$EXITLAG_STATE"
   echo "A window may say the NDIS driver could not be installed: that is expected (click OK if it stays)."
+  local old; old=$(installed_version)
+  if [[ -n $old && $old != "$VERSION" && -d $EXITLAG_STATE/original ]]; then
+    # put ExitLag's own files back and set the old backups aside, so the new ones get backed up
+    "$APP/shim/apply.sh" --revert || true
+    mv "$EXITLAG_STATE/original" "$EXITLAG_STATE/original-$old-$(date +%s)"
+  fi
   answer_setup & local watcher=$!
   "$APP/install.sh" "$exe"; local rc=$?
   kill "$watcher" 2>/dev/null
   ((rc == 0)) || return $rc
-  # EXITLAG_KIT_KEEP=1 keeps every file ExitLag installed
-  # the marker stops get.sh from slimming this copy on the next update
-  if [[ -n ${EXITLAG_KIT_KEEP:-} ]]; then
+  echo "$VERSION" >"$EXITLAG_STATE/exitlag-version"
+  # EXITLAG_KIT_KEEP=1 keeps every file ExitLag installed; the marker remembers that across updates
+  if [[ -n ${EXITLAG_KIT_KEEP:-} || -f $EXITLAG_STATE/keep-all-files ]]; then
     touch "$EXITLAG_STATE/keep-all-files"
   else
-    rm -f "$EXITLAG_STATE/keep-all-files"
     slim_cmd
   fi
+}
+
+# put this package's Linux components into an installed copy again (every update needs it)
+patch_cmd() {
+  installed || die "not installed yet: exitlag-kit install"
+  running && die "stop ExitLag first: exitlag-kit off"
+  "$APP/shim/apply.sh"
+}
+
+# once a day: is there a newer release? Turn off with EXITLAG_KIT_NO_UPDATE_CHECK=1
+newer_release() {
+  [[ -z ${EXITLAG_KIT_NO_UPDATE_CHECK:-} ]] || return 1
+  local stamp=$EXITLAG_STATE/update-checked url have
+  [[ -z $(find "$stamp" -mtime -1 2>/dev/null) ]] || return 1
+  url=$(curl -s -m 5 -o /dev/null -w '%{redirect_url}' "$REPO/releases/latest") || return 1
+  [[ $url == */tag/v* ]] || return 1   # offline or odd answer: ask again next time
+  mkdir -p "$EXITLAG_STATE"; touch "$stamp"
+  have=$(pacman -Q exitlag-kit 2>/dev/null | awk '{sub(/-[^-]*$/, "", $2); print $2}')
+  [[ -n $have && $(vercmp "${url##*/tag/v}" "$have") -gt 0 ]]
+}
+
+# offer the update in a terminal. True when that terminal takes over (it starts ExitLag afterwards)
+offer_update() {
+  newer_release || return 1
+  local cmd="exitlag-kit update --ask"
+  if [[ -t 0 && -t 1 ]]; then
+    exec "$0" update --ask
+  elif command -v omarchy-launch-floating-terminal-with-presentation >/dev/null; then
+    setsid --fork omarchy-launch-floating-terminal-with-presentation "$cmd" >/dev/null 2>&1 </dev/null
+  elif command -v xdg-terminal-exec >/dev/null; then
+    setsid --fork xdg-terminal-exec bash -c "$cmd || read -rp 'Press Enter to close'" >/dev/null 2>&1 </dev/null
+  else
+    notify "An update is available. Run: exitlag-kit update"
+    return 1
+  fi
+}
+
+# run the current installer: it updates the package, and ExitLag itself when a newer one is needed
+update_cmd() {
+  local ask=${1:-} answer=''
+  if [[ $ask == --ask ]]; then
+    read -rp "A new version of exitlag-kit is available. Install it now? [Y/n] " answer
+    if [[ $answer == [nN]* ]]; then "$0" on; return; fi
+  fi
+  local script; script=$(mktemp)
+  curl -fsSL -o "$script" "$GET" || { rm -f "$script"; die "cannot download the installer"; }
+  bash "$script"; local rc=$?
+  rm -f "$script"
+  ((rc == 0)) || return $rc
+  [[ $ask != --ask ]] || "$0" on   # "$0" is the newly installed one by now
 }
 
 # What only makes sense on Windows: the uninstaller, FPS overlay service, autostart and reboot
@@ -150,7 +215,10 @@ for kind, cls, title in (("window", "exitlag.exe", "ExitLag"), ("tray", "explore
 
 on_cmd() {
   if any_running; then show_window; return; fi
+  if offer_update; then return; fi
   installed || die "not installed yet: exitlag-kit install"
+  [[ $(installed_version) == "$VERSION" ]] ||
+    die "ExitLag $(installed_version) is installed but $VERSION is needed. Run: exitlag-kit update"
   [[ -f /etc/systemd/system/$UNIT ]] || die "routing service missing: run exitlag-kit setup"
   # console logs pile up, one per start: keep the last five
   ls -t "$EXITLAG_STATE"/logs/*.log 2>/dev/null | tail -n +6 | xargs -r -d '\n' rm -f
@@ -202,7 +270,9 @@ case $cmd in
   off) off_cmd "${1:-}" ;;
   status) status_cmd ;;
   slim) slim_cmd ;;
+  patch) patch_cmd ;;
+  update) update_cmd "${1:-}" ;;
   uninstall) sudo "$APP/redirector/system-install.sh" --uninstall
              echo "ExitLag itself and your sign-in are in $EXITLAG_STATE; delete that folder to remove them." ;;
-  *) sed -n '2,14p' "$0"; [[ $cmd == help || $cmd == --help || $cmd == -h ]] ;;
+  *) sed -n '2,15p' "$0"; [[ $cmd == help || $cmd == --help || $cmd == -h ]] ;;
 esac

@@ -19,16 +19,33 @@ main() {
   [[ -n ${DISPLAY:-} ]] || die "run this in a terminal inside your desktop session"
   local tmp; tmp=$(mktemp -d); trap "rm -rf '$tmp'" EXIT
 
-  local exe='' installed=0
-  [[ -d $state/home/pfx/drive_c/exitlag ]] && installed=1
-  if ((!installed)); then
+  ! pgrep -f -- "bwrap .*--bind [^ ]+ /home/sbx( |$)" >/dev/null ||
+    die "ExitLag is running. Quit it first (exitlag-kit off), then run this again"
+
+  step "Downloading the package"
+  curl -fsSL -o "$tmp/$pkg" "$repo/releases/latest/download/$pkg"
+  curl -fsSL -o "$tmp/SHA256SUMS" "$repo/releases/latest/download/SHA256SUMS"
+  (cd "$tmp" && grep " $pkg\$" SHA256SUMS | sha256sum -c --quiet) || die "the download is damaged, try again"
+
+  # which ExitLag version this package needs, and which one is installed
+  local want have=''
+  want=$(bsdtar -xOf "$tmp/$pkg" usr/bin/exitlag-kit | sed -n 's/^VERSION=//p')
+  [[ -n $want ]] || die "cannot read the ExitLag version from the package"
+  if [[ -d $state/home/pfx/drive_c/exitlag &&
+        ( -f $state/exitlag-version || -f $state/original/nfapi.dll ) ]]; then
+    have=$(cat "$state/exitlag-version" 2>/dev/null || echo 5.25.0)
+  fi
+
+  local exe=''
+  if [[ $have != "$want" ]]; then
+    local exe_name=SetupExitLag-$want-x64.exe
     step "Looking for the ExitLag installer ($exe_name)"
     local dl; dl=$(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME/Downloads")
     [[ -n $dl && ${dl%/} != "$HOME" ]] || dl=$HOME/Downloads   # xdg-user-dir says $HOME when unset
     exe=$dl/$exe_name
     if [[ ! -s $exe ]]; then
       echo "Not there yet. Sign in at exitlag.com, download the Windows installer and save it to $dl"
-      echo "It must be version 5.25.0. Waiting for it (Ctrl-C to stop)..."
+      echo "It must be version $want. Waiting for it (Ctrl-C to stop)..."
       xdg-open https://www.exitlag.com >/dev/null 2>&1 || true
       until [[ -s $exe && ! -e $exe.part ]]; do sleep 3; done
     fi
@@ -37,21 +54,17 @@ main() {
     echo "found $exe"
   fi
 
-  step "Downloading the package"
-  curl -fsSL -o "$tmp/$pkg" "$repo/releases/latest/download/$pkg"
-  curl -fsSL -o "$tmp/SHA256SUMS" "$repo/releases/latest/download/SHA256SUMS"
-  (cd "$tmp" && grep " $pkg\$" SHA256SUMS | sha256sum -c --quiet) || die "the download is damaged, try again"
-
   step "Installing it (your sudo password)"
   sudo pacman -U --needed --noconfirm "$tmp/$pkg" ||
     die "pacman could not install it. Update your system (sudo pacman -Syu), then run this again"
 
-  if ((!installed)); then
-    step "Installing ExitLag (takes a minute or two)"
+  if [[ $have != "$want" ]]; then
+    step "Installing ExitLag $want (takes a minute or two)"
     exitlag-kit install "$exe"
-  elif [[ ! -f $state/keep-all-files ]]; then
-    step "Cleaning up unused files"
-    exitlag-kit slim || echo "Close ExitLag, then run: exitlag-kit slim"
+  else
+    step "Updating the Linux components"
+    exitlag-kit patch
+    [[ -f $state/keep-all-files ]] || exitlag-kit slim
   fi
 
   step "Setting up the routing service"

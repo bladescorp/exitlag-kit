@@ -1,0 +1,35 @@
+name: watch upstream
+# opens one issue when femoral/exitlag-linux has a release this package does not build yet
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the pinned commit with upstream's latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pinned=$(sed -n 's/^_commit=\([0-9a-f]*\).*/\1/p' PKGBUILD)
+          tag=$(gh api repos/femoral/exitlag-linux/releases/latest --jq .tag_name)
+          commit=$(gh api "repos/femoral/exitlag-linux/commits/$tag" --jq .sha)
+          if [ "$commit" = "$pinned" ]; then echo "up to date with $tag"; exit 0; fi
+          title="Upstream exitlag-linux $tag is available"
+          found=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 100 --json title \
+                    --jq "[.[] | select(.title == \"$title\")] | length")
+          if [ "$found" != 0 ]; then echo "already reported: $title"; exit 0; fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "Release: https://github.com/femoral/exitlag-linux/releases/tag/$tag
+
+          To support it:
+          1. Read the upstream changes: they run as root on users' PCs.
+          2. Update _commit and pkgver in PKGBUILD, and VERSION in exitlag-kit if the ExitLag version changed.
+          3. Check that both patches still apply and the build passes.
+          4. Retest the slim list on the new ExitLag (a wrongly removed file, like PresentMonAPI2.dll, stops it starting).
+          5. Start it from a clean install, then tag a release."
