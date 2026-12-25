@@ -1,8 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=ExitLag (unofficial Linux)
+Name=ExitLag
+GenericName=Unofficial Linux launcher
+Keywords=exitlag;ping;lag;game;
 Comment=Start ExitLag under Wine; closing its window stops the routing
 Exec=exitlag-kit on
 Icon=network-workgroup
 Terminal=false
-Categories=Network;Game;
+Categories=Network;

@@ -30,8 +30,23 @@ install_cmd() {
     die "only ExitLag $VERSION is supported, not $(basename "$exe")"
   running && die "stop ExitLag first: exitlag-kit off"
   mkdir -p "$EXITLAG_STATE"
-  echo "A window will say the NDIS driver could not be installed: that is expected, click OK."
-  "$APP/install.sh" "$exe"
+  echo "A window may say the NDIS driver could not be installed: that is expected (click OK if it stays)."
+  answer_setup & local watcher=$!
+  "$APP/install.sh" "$exe"; local rc=$?
+  kill "$watcher" 2>/dev/null
+  return $rc
+}
+
+# press Enter on the installer's one message box (title "Setup", the installer's own process only)
+answer_setup() {
+  command -v xdotool >/dev/null || return 0
+  local i w
+  for ((i = 0; i < 180; i++)); do
+    for w in $(xdotool search --onlyvisible --class setup.tmp 2>/dev/null); do
+      [[ $(xdotool getwindowname "$w" 2>/dev/null) == Setup ]] && xdotool key --window "$w" Return >/dev/null 2>&1
+    done
+    sleep 1
+  done
 }
 
 setup_cmd() {
@@ -65,10 +80,13 @@ answer_popup() {
   done
 }
 
+# any copy of ExitLag, this package's or another: two would fight over the same ports and service
+any_running() { pgrep -f -- "bwrap .*--bind [^ ]+ /home/sbx( |$)" >/dev/null; }
+
 on_cmd() {
+  if any_running; then echo "ExitLag is already running"; notify "ExitLag is already running"; return; fi
   installed || die "not installed yet: exitlag-kit install"
   [[ -f /etc/systemd/system/$UNIT ]] || die "routing service missing: run exitlag-kit setup"
-  if running; then echo "ExitLag is already running"; return; fi
   setsid --fork "$APP/launch.sh" >/dev/null 2>&1 </dev/null
   answer_popup
   running || die "ExitLag did not start; see $EXITLAG_STATE/logs"

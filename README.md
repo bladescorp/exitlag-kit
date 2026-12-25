@@ -19,17 +19,26 @@ No ExitLag files are included.
 
 ## Install
 
+One command:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bladescorp/exitlag-kit/main/get.sh | bash
+```
+
+It waits for you to download the ExitLag installer if it isn't in your Downloads folder, asks for your
+sudo password, installs everything and asks which game to route. Then press **Super+Space** (or open
+your app menu) and type **ExitLag**. Run the same command again to update.
+
+For Spiral Knights Europe: add `-s -- --sk-europe` after `bash`.
+
+Read [get.sh](get.sh) first if you don't like piping a script into a shell. By hand:
+
 ```sh
 curl -LO https://github.com/bladescorp/exitlag-kit/releases/latest/download/exitlag-kit.pkg.tar.zst
 sudo pacman -U ./exitlag-kit.pkg.tar.zst
-```
-
-Then, as your normal user:
-
-```sh
-exitlag-kit install ~/Downloads/SetupExitLag-5.25.0-x64.exe   # click OK on the NDIS message
-exitlag-kit setup                                             # asks for your sudo password
-exitlag-kit on                                                # or "ExitLag (unofficial Linux)" in the app menu
+exitlag-kit install ~/Downloads/SetupExitLag-5.25.0-x64.exe
+exitlag-kit setup
+exitlag-kit on
 ```
 
 Sign in, pick your game and apply its route **before** the game connects.

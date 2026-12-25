@@ -1,6 +1,6 @@
 # Maintainer: bladescorp
 pkgname=exitlag-kit
-pkgver=0.1.1
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Run the ExitLag Windows client on Linux (unofficial, not affiliated with ExitLag)"
 arch=(x86_64)
@@ -15,7 +15,7 @@ _commit=ab6680d864aa1b1ea4b457c6ee1b26ac5fbd29ad   # femoral/exitlag-linux v0.3.
 source=("exitlag-linux::git+https://github.com/femoral/exitlag-linux.git#commit=$_commit"
         exitlag-kit exitlag-kit.desktop sk-europe.json LICENSE
         no-debug-commands.patch readonly-root.patch)
-sha256sums=('SKIP' '33d03639fd1351deaf0c226a461588c97d637973f7ddfc06b00b4934aba7db61' '4eccc1e02b5a80d147a94959c2813aada4fa97613de8fedcce3679cfb04b8d1a' '6d29af3cdfefb53964544ddbc3bb94f3d1c51cb9f12212859299ab7db7ac32ee' '9be55ebb7dc71e574d268ebdeb84416233696fe0545ee09da4b9e7565395819a' 'f1b8346f9cf86694c9925fa249e677d22c366ba62599ae100930b3891fba7c69' 'a1f0db07f16299c6bec9276c07da3ee84706bab36d9c0b1fea7daf125336f43a')
+sha256sums=('SKIP' '7388b5973c9ccd3b6a7782625c0ba1bf4dc9ccbc3ed82164f3ae197ebc4d1e1c' '41fe831eda2cd334e35f76987995fe6f30faf409e8ae5c1dc33058f908a54725' '6d29af3cdfefb53964544ddbc3bb94f3d1c51cb9f12212859299ab7db7ac32ee' '9be55ebb7dc71e574d268ebdeb84416233696fe0545ee09da4b9e7565395819a' 'f1b8346f9cf86694c9925fa249e677d22c366ba62599ae100930b3891fba7c69' 'a1f0db07f16299c6bec9276c07da3ee84706bab36d9c0b1fea7daf125336f43a')
 
 prepare() {
   cd exitlag-linux
