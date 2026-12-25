@@ -1,0 +1,15 @@
+post_install() {
+  echo "Next, as your own user:"
+  echo "  exitlag-kit install ~/Downloads/SetupExitLag-5.25.0-x64.exe"
+  echo "  exitlag-kit setup        (or: exitlag-kit setup --sk-europe)"
+  echo "  exitlag-kit on"
+}
+post_upgrade() {
+  echo "Run 'exitlag-kit setup' again (with the same options) to update the routing service."
+}
+pre_remove() {
+  # setup writes outside pacman's sight (/usr/local, /etc): take that out again
+  if [ -f /etc/systemd/system/exitlag-redirect.service ]; then
+    /usr/lib/exitlag-kit/redirector/system-install.sh --uninstall || true
+  fi
+}

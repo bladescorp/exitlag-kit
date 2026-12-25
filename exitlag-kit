@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# exitlag-kit: run the ExitLag Windows client on Linux (unofficial, not affiliated with ExitLag).
+#
+#   exitlag-kit install [SetupExitLag-5.25.0-x64.exe]   put ExitLag in a private Wine prefix
+#   exitlag-kit setup [--sk-europe | --games ID,...]    install the routing service (sudo)
+#   exitlag-kit find NAME                               look up a game's id
+#   exitlag-kit on                                      start ExitLag
+#   exitlag-kit off [-f]                                stop it (-f: even with a game connected)
+#   exitlag-kit status                                  what is going through ExitLag now
+#   exitlag-kit uninstall                               remove the routing service (sudo)
+#
+# Games not chosen in `setup` work through the Steam launch option:  exitlag-run ID -- %command%
+set -u
+APP=${EXITLAG_KIT_APP:-/usr/lib/exitlag-kit}
+SHARE=${EXITLAG_KIT_SHARE:-/usr/share/exitlag-kit}
+export EXITLAG_STATE=${EXITLAG_STATE:-${XDG_DATA_HOME:-$HOME/.local/share}/exitlag-kit}
+export EXITLAG_DEPS=host
+UNIT=exitlag-redirect.service
+VERSION=5.25.0
+
+die() { echo "exitlag-kit: $*" >&2; notify "$*"; exit 1; }
+notify() { [[ -t 1 ]] || ! command -v notify-send >/dev/null || notify-send "ExitLag" "$*"; }
+installed() { [[ -d $EXITLAG_STATE/home/pfx/drive_c/exitlag ]]; }
+running() { pgrep -f -- "bwrap .*--bind $EXITLAG_STATE/home /home/sbx" >/dev/null; }
+
+install_cmd() {
+  local exe=${1:-$HOME/Downloads/SetupExitLag-$VERSION-x64.exe}
+  [[ -f $exe ]] || die "installer not found: $exe (download it from your ExitLag account)"
+  [[ $(basename "$exe") == SetupExitLag-$VERSION-* ]] ||
+    die "only ExitLag $VERSION is supported, not $(basename "$exe")"
+  running && die "stop ExitLag first: exitlag-kit off"
+  mkdir -p "$EXITLAG_STATE"
+  echo "A window will say the NDIS driver could not be installed: that is expected, click OK."
+  "$APP/install.sh" "$exe"
+}
+
+setup_cmd() {
+  local args=(--games ,)   # no ports: only games started with exitlag-run
+  case ${1:-} in
+    '') ;;
+    --sk-europe)
+      local ids
+      ids=$(python3 -I -c 'import json,sys; print(",".join(json.load(open(sys.argv[1]))))' "$SHARE/sk-europe.json") || exit 1
+      args=(--games "$ids" --games-file "$SHARE/sk-europe.json") ;;
+    --games) args=(--games "${2:?--games needs a list of ids}") ;;
+    *) die "setup takes --sk-europe or --games ID,..." ;;
+  esac
+  sudo "$APP/redirector/system-install.sh" "${args[@]}"
+}
+
+# ExitLag asks "repair WMI?" under Wine: answer No. Only a small dialog of ExitLag gets the keys;
+# the main window showing up first means there was no question.
+answer_popup() {
+  command -v xdotool >/dev/null || return 0
+  local i w width height
+  for ((i = 0; i < 60; i++)); do
+    for w in $(xdotool search --onlyvisible --class exitlag.exe 2>/dev/null); do
+      read -r width height < <(xdotool getwindowgeometry "$w" 2>/dev/null | sed -n 's/.*Geometry: \([0-9]*\)x\([0-9]*\)/\1 \2/p')
+      [[ -n ${width:-} ]] || continue
+      if ((width < 450 && height < 250)); then
+        xdotool key --window "$w" alt+n 2>/dev/null; echo "answered the WMI question with No"; return
+      elif ((width > 500)); then return; fi
+    done
+    sleep 1
+  done
+}
+
+on_cmd() {
+  installed || die "not installed yet: exitlag-kit install"
+  [[ -f /etc/systemd/system/$UNIT ]] || die "routing service missing: run exitlag-kit setup"
+  if running; then echo "ExitLag is already running"; return; fi
+  setsid --fork "$APP/launch.sh" >/dev/null 2>&1 </dev/null
+  answer_popup
+  running || die "ExitLag did not start; see $EXITLAG_STATE/logs"
+  echo "ExitLag is running. Pick your game and apply its route BEFORE the game connects."
+}
+
+service_log() {
+  [[ $(systemctl is-active $UNIT) == active ]] || return 0
+  local since; since=$(systemctl show -p ActiveEnterTimestamp --value $UNIT)
+  journalctl -u $UNIT --since "${since% *}" -o cat --no-pager 2>/dev/null
+}
+
+# TCP connections relayed now: announced "via exitlag" and not yet closed
+open_relays() {
+  service_log | awk '/ via exitlag$/ && $3 ~ /^#/ { open[$3] = $4 " " $5 " " $6 " " $7 }
+                     $4 == "closed" { delete open[$3] }
+                     END { for (i in open) print open[i] }'
+}
+
+off_cmd() {
+  if [[ ${1:-} != -f && -n $(open_relays) ]]; then
+    die "a game is connected through ExitLag and would disconnect. Force with: exitlag-kit off -f"
+  fi
+  "$APP/launch.sh" --kill
+}
+
+status_cmd() {
+  if running; then echo "ExitLag: running"; else echo "ExitLag: stopped"; fi
+  if [[ $(systemctl is-active $UNIT) == active ]]; then
+    [[ -n $(service_log) ]] || echo "cannot read the service log (join the systemd-journal group)"
+    local r; r=$(open_relays)
+    echo "${r:-no TCP connection is going through ExitLag}"
+    service_log | grep ' udp .* via ' | tail -3 | cut -d' ' -f3-
+  fi
+  local n; n=$(grep -cE 'Route is not registered|Cannot find FS' "$EXITLAG_STATE/home/client.log" 2>/dev/null)
+  ((${n:-0} == 0)) || echo "ExitLag dropped connections: no route applied (pick the game and apply it, then reconnect)"
+}
+
+cmd=${1:-help}; shift || true
+case $cmd in
+  install) install_cmd "$@" ;;
+  setup) setup_cmd "$@" ;;
+  find) python3 -I "$APP/redirector/exitlag-redirect.py" --list "${1:-}" ;;
+  on) on_cmd ;;
+  off) off_cmd "${1:-}" ;;
+  status) status_cmd ;;
+  uninstall) sudo "$APP/redirector/system-install.sh" --uninstall
+             echo "ExitLag itself and your sign-in are in $EXITLAG_STATE; delete that folder to remove them." ;;
+  *) sed -n '2,13p' "$0"; [[ $cmd == help || $cmd == --help || $cmd == -h ]] ;;
+esac

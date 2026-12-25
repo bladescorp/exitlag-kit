@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ExitLag (unofficial Linux)
+Comment=Start ExitLag under Wine; closing its window stops the routing
+Exec=exitlag-kit on
+Icon=network-workgroup
+Terminal=false
+Categories=Network;Game;

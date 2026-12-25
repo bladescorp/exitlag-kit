@@ -1,0 +1,11 @@
+--- a/shim/apply.sh	2026-12-25 16:59:08.058437862 -0500
++++ b/shim/apply.sh	2026-12-25 16:59:08.068486094 -0500
+@@ -11,7 +11,7 @@
+ C=$SBX_HOME/pfx/drive_c
+ DLL=$C/exitlag/nfapi.dll
+ SYS=$C/windows/system32/drivers/nfextlag.sys
+-BAK=$ROOT/vendor/original
++BAK=$STATE/original  # exitlag-kit: the program directory is read-only
+ mkdir -p "$BAK"
+ 
+ # copy-then-rename: a running ExitLag keeps its mapped copy intact (in-place overwrite could crash it)

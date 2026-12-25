@@ -1,0 +1,26 @@
+--- a/shim/nfapi/nfapi.c	2026-12-25 16:59:08.058053276 -0500
++++ b/shim/nfapi/nfapi.c	2026-12-25 16:59:08.068453402 -0500
+@@ -1093,20 +1093,9 @@
+ static void dispatch(void *h, SOCKET c, char *line)
+ {
+     char reply[256];
+-    if (!strcmp(line, "hook"))
+-        install_hooks(reply, sizeof reply - 1);
+-    else if (!strncmp(line, "memdump ", 8))
+-        memdump(c, line + 8, reply, sizeof reply - 1);
+-    else if (!strncmp(line, "spawn ", 6))
+-        spawn_standin(line + 6, reply, sizeof reply - 1);
+-    else if (!strncmp(line, "memscan ", 8)) {
+-        memscan(c, line + 8);
+-        strcpy(reply, "end");
+-    } else if (!strcmp(line, "catalog")) {
+-        catalog(c);
+-        strcpy(reply, "end");
+-    } else
+-        handle_line(h, line, reply, sizeof reply - 1);
++    /* exitlag-kit: the debug commands (memory read/scan, hooks, spawn, catalog dump) are not
++       reachable: any local program can connect to this port */
++    handle_line(h, line, reply, sizeof reply - 1);
+     strcat(reply, "\n");
+     send(c, reply, (int)strlen(reply), 0);
+ }

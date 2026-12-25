@@ -1,0 +1,492 @@
+{
+ "sk-eu1": {
+  "name": "Spiral Knights (Europe, 1.178.7.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "1.178.7.0/24"
+ },
+ "sk-eu2": {
+  "name": "Spiral Knights (Europe, 3.2.79.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "3.2.79.0/24"
+ },
+ "sk-eu3": {
+  "name": "Spiral Knights (Europe, 3.2.109.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "3.2.109.0/24"
+ },
+ "sk-eu4": {
+  "name": "Spiral Knights (Europe, 3.5.64.0/21)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "3.5.64.0/21"
+ },
+ "sk-eu5": {
+  "name": "Spiral Knights (Europe, 3.5.72.0/22)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "3.5.72.0/22"
+ },
+ "sk-eu6": {
+  "name": "Spiral Knights (Europe, 3.5.94.0/23)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "3.5.94.0/23"
+ },
+ "sk-eu7": {
+  "name": "Spiral Knights (Europe, 3.5.96.0/22)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "3.5.96.0/22"
+ },
+ "sk-eu8": {
+  "name": "Spiral Knights (Europe, 3.40.128.0/17)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "3.40.128.0/17"
+ },
+ "sk-eu9": {
+  "name": "Spiral Knights (Europe, 3.248.0.0/13)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "3.248.0.0/13"
+ },
+ "sk-eu10": {
+  "name": "Spiral Knights (Europe, 15.129.31.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "15.129.31.0/24"
+ },
+ "sk-eu11": {
+  "name": "Spiral Knights (Europe, 15.129.80.0/22)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "15.129.80.0/22"
+ },
+ "sk-eu12": {
+  "name": "Spiral Knights (Europe, 15.177.75.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "15.177.75.0/24"
+ },
+ "sk-eu13": {
+  "name": "Spiral Knights (Europe, 15.177.89.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "15.177.89.0/24"
+ },
+ "sk-eu14": {
+  "name": "Spiral Knights (Europe, 15.193.140.0/22)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "15.193.140.0/22"
+ },
+ "sk-eu15": {
+  "name": "Spiral Knights (Europe, 16.214.16.0/22)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "16.214.16.0/22"
+ },
+ "sk-eu16": {
+  "name": "Spiral Knights (Europe, 18.97.192.0/18)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "18.97.192.0/18"
+ },
+ "sk-eu17": {
+  "name": "Spiral Knights (Europe, 18.200.0.0/14)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "18.200.0.0/14"
+ },
+ "sk-eu18": {
+  "name": "Spiral Knights (Europe, 34.240.0.0/12)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "34.240.0.0/12"
+ },
+ "sk-eu19": {
+  "name": "Spiral Knights (Europe, 35.50.195.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "35.50.195.0/24"
+ },
+ "sk-eu20": {
+  "name": "Spiral Knights (Europe, 35.50.196.0/23)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "35.50.196.0/23"
+ },
+ "sk-eu21": {
+  "name": "Spiral Knights (Europe, 35.54.44.0/23)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "35.54.44.0/23"
+ },
+ "sk-eu22": {
+  "name": "Spiral Knights (Europe, 35.55.19.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "35.55.19.0/24"
+ },
+ "sk-eu23": {
+  "name": "Spiral Knights (Europe, 35.55.20.0/23)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "35.55.20.0/23"
+ },
+ "sk-eu24": {
+  "name": "Spiral Knights (Europe, 35.71.72.0/22)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "35.71.72.0/22"
+ },
+ "sk-eu25": {
+  "name": "Spiral Knights (Europe, 40.163.2.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "40.163.2.0/24"
+ },
+ "sk-eu26": {
+  "name": "Spiral Knights (Europe, 40.180.0.0/15)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "40.180.0.0/15"
+ },
+ "sk-eu27": {
+  "name": "Spiral Knights (Europe, 46.51.128.0/18)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "46.51.128.0/18"
+ },
+ "sk-eu28": {
+  "name": "Spiral Knights (Europe, 46.51.192.0/20)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "46.51.192.0/20"
+ },
+ "sk-eu29": {
+  "name": "Spiral Knights (Europe, 46.137.0.0/17)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "46.137.0.0/17"
+ },
+ "sk-eu30": {
+  "name": "Spiral Knights (Europe, 46.137.128.0/18)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "46.137.128.0/18"
+ },
+ "sk-eu31": {
+  "name": "Spiral Knights (Europe, 52.16.0.0/14)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "52.16.0.0/14"
+ },
+ "sk-eu32": {
+  "name": "Spiral Knights (Europe, 52.30.0.0/15)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "52.30.0.0/15"
+ },
+ "sk-eu33": {
+  "name": "Spiral Knights (Europe, 52.48.0.0/14)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "52.48.0.0/14"
+ },
+ "sk-eu34": {
+  "name": "Spiral Knights (Europe, 52.94.248.16/28)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "52.94.248.16/28"
+ },
+ "sk-eu35": {
+  "name": "Spiral Knights (Europe, 52.95.244.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "52.95.244.0/24"
+ },
+ "sk-eu36": {
+  "name": "Spiral Knights (Europe, 52.95.255.64/28)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "52.95.255.64/28"
+ },
+ "sk-eu37": {
+  "name": "Spiral Knights (Europe, 52.208.0.0/13)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "52.208.0.0/13"
+ },
+ "sk-eu38": {
+  "name": "Spiral Knights (Europe, 54.72.0.0/14)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "54.72.0.0/14"
+ },
+ "sk-eu39": {
+  "name": "Spiral Knights (Europe, 54.76.0.0/15)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "54.76.0.0/15"
+ },
+ "sk-eu40": {
+  "name": "Spiral Knights (Europe, 54.78.0.0/16)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "54.78.0.0/16"
+ },
+ "sk-eu41": {
+  "name": "Spiral Knights (Europe, 54.154.0.0/15)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "54.154.0.0/15"
+ },
+ "sk-eu42": {
+  "name": "Spiral Knights (Europe, 54.170.0.0/15)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "54.170.0.0/15"
+ },
+ "sk-eu43": {
+  "name": "Spiral Knights (Europe, 54.194.0.0/15)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "54.194.0.0/15"
+ },
+ "sk-eu44": {
+  "name": "Spiral Knights (Europe, 54.216.0.0/15)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "54.216.0.0/15"
+ },
+ "sk-eu45": {
+  "name": "Spiral Knights (Europe, 54.220.0.0/16)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "54.220.0.0/16"
+ },
+ "sk-eu46": {
+  "name": "Spiral Knights (Europe, 54.228.0.0/15)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "54.228.0.0/15"
+ },
+ "sk-eu47": {
+  "name": "Spiral Knights (Europe, 54.246.0.0/15)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "54.246.0.0/15"
+ },
+ "sk-eu48": {
+  "name": "Spiral Knights (Europe, 63.32.0.0/14)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "63.32.0.0/14"
+ },
+ "sk-eu49": {
+  "name": "Spiral Knights (Europe, 63.246.113.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "63.246.113.0/24"
+ },
+ "sk-eu50": {
+  "name": "Spiral Knights (Europe, 64.66.138.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "64.66.138.0/24"
+ },
+ "sk-eu51": {
+  "name": "Spiral Knights (Europe, 64.252.114.0/23)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "64.252.114.0/23"
+ },
+ "sk-eu52": {
+  "name": "Spiral Knights (Europe, 64.252.116.0/23)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "64.252.116.0/23"
+ },
+ "sk-eu53": {
+  "name": "Spiral Knights (Europe, 66.36.3.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "66.36.3.0/24"
+ },
+ "sk-eu54": {
+  "name": "Spiral Knights (Europe, 70.232.124.0/22)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "70.232.124.0/22"
+ },
+ "sk-eu55": {
+  "name": "Spiral Knights (Europe, 79.125.0.0/17)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "79.125.0.0/17"
+ },
+ "sk-eu56": {
+  "name": "Spiral Knights (Europe, 99.77.133.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "99.77.133.0/24"
+ },
+ "sk-eu57": {
+  "name": "Spiral Knights (Europe, 99.77.155.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "99.77.155.0/24"
+ },
+ "sk-eu58": {
+  "name": "Spiral Knights (Europe, 99.77.250.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "99.77.250.0/24"
+ },
+ "sk-eu59": {
+  "name": "Spiral Knights (Europe, 99.80.0.0/15)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "99.80.0.0/15"
+ },
+ "sk-eu60": {
+  "name": "Spiral Knights (Europe, 99.151.88.0/21)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "99.151.88.0/21"
+ },
+ "sk-eu61": {
+  "name": "Spiral Knights (Europe, 108.128.0.0/13)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "108.128.0.0/13"
+ },
+ "sk-eu62": {
+  "name": "Spiral Knights (Europe, 151.148.34.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "151.148.34.0/24"
+ },
+ "sk-eu63": {
+  "name": "Spiral Knights (Europe, 162.213.232.0/22)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "162.213.232.0/22"
+ },
+ "sk-eu64": {
+  "name": "Spiral Knights (Europe, 173.83.214.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "173.83.214.0/24"
+ },
+ "sk-eu65": {
+  "name": "Spiral Knights (Europe, 176.34.64.0/18)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "176.34.64.0/18"
+ },
+ "sk-eu66": {
+  "name": "Spiral Knights (Europe, 176.34.128.0/17)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "176.34.128.0/17"
+ },
+ "sk-eu67": {
+  "name": "Spiral Knights (Europe, 185.48.120.0/22)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "185.48.120.0/22"
+ },
+ "sk-eu68": {
+  "name": "Spiral Knights (Europe, 195.17.0.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "195.17.0.0/24"
+ },
+ "sk-eu69": {
+  "name": "Spiral Knights (Europe, 208.86.90.0/23)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "208.86.90.0/23"
+ },
+ "sk-eu70": {
+  "name": "Spiral Knights (Europe, 216.198.230.0/24)",
+  "exe": "C:\\Games\\java.exe",
+  "tcp": "47000-48000",
+  "udp": "47000-48000",
+  "dest": "216.198.230.0/24"
+ }
+}

@@ -1,0 +1,87 @@
+# exitlag-kit
+
+Run the [ExitLag](https://www.exitlag.com) Windows client on Arch Linux and route games through it.
+
+**Unofficial. Not affiliated with, endorsed by or supported by ExitLag.** Using it this way may break
+ExitLag's terms of service, and an ExitLag update can break it. Don't send ExitLag support tickets
+about it. It comes with no warranty.
+
+This is a small package around [femoral/exitlag-linux](https://github.com/femoral/exitlag-linux)
+(MIT), which does the real work. The package builds version 0.3.0 of it from source.
+
+## What you need
+
+- Arch Linux (or an Arch-based distribution) on x86_64, with X11 or XWayland.
+- Your own ExitLag account that signs in with **Google or Discord** (email sign-in fails under Wine).
+- The ExitLag **5.25.0** Windows installer, downloaded from your account. Other versions don't work.
+
+No ExitLag files are included.
+
+## Install
+
+```sh
+curl -LO https://github.com/bladescorp/exitlag-kit/releases/latest/download/exitlag-kit.pkg.tar.zst
+sudo pacman -U ./exitlag-kit.pkg.tar.zst
+```
+
+Then, as your normal user:
+
+```sh
+exitlag-kit install ~/Downloads/SetupExitLag-5.25.0-x64.exe   # click OK on the NDIS message
+exitlag-kit setup                                             # asks for your sudo password
+exitlag-kit on                                                # or "ExitLag (unofficial Linux)" in the app menu
+```
+
+Sign in, pick your game and apply its route **before** the game connects.
+
+## Telling it which game to route
+
+Either start the game through ExitLag with a Steam launch option (works for any game ExitLag knows):
+
+```
+exitlag-run GAME-ID -- %command%
+```
+
+or capture it by its server ports, with no change to how you start it:
+
+```sh
+exitlag-kit find warframe              # look up the id and whether it has ports
+exitlag-kit setup --games GAME-ID      # only for games that list ports
+exitlag-kit setup --sk-europe          # Spiral Knights, Europe server only
+```
+
+`setup` replaces the earlier choice. Run it again after upgrading the package.
+
+## Check that it works, and whether it helps
+
+`exitlag-kit status` shows what is going through ExitLag. A `via exitlag` line alone is not proof:
+also check that the game stays connected and that status reports no dropped connections.
+
+Then **compare your in-game ping with and without it**. If your normal route is already good, ExitLag
+can make it worse. In the one setup this was measured on (US to Spiral Knights Europe) it went from
+about 110 ms to 130-135 ms.
+
+## Stopping and removing
+
+- Close the ExitLag window, or `exitlag-kit off`. Stopping while a game is connected through ExitLag
+  disconnects it.
+- `exitlag-kit uninstall` removes the routing service. `sudo pacman -R exitlag-kit` removes the package.
+  Your ExitLag sign-in stays in `~/.local/share/exitlag-kit` until you delete it.
+
+## What runs with privileges
+
+`setup` installs a systemd service that adds nftables rules and a routing rule as root; the
+redirector itself runs as a throwaway user with `CAP_NET_RAW`. ExitLag runs in a sandbox that
+cannot see your home folder. While it runs, local programs can reach ports 47800-47802 on
+127.0.0.1. This package removes upstream's debug commands on port 47800, which would let any local
+program read ExitLag's memory.
+
+## Differences from upstream
+
+Two small patches (`*.patch`): the debug commands above, and support for a read-only install folder.
+
+## Tested
+
+A clean install and ExitLag's start to the sign-in screen, from the package, on Arch. Routing was
+tested with Spiral Knights using unpatched upstream 0.3.0. Other games and distributions are
+untested.
