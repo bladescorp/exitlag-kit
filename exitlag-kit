@@ -34,6 +34,46 @@ running() { pgrep -f -- "bwrap .*--bind $EXITLAG_STATE/home /home/sbx" >/dev/nul
 # copies made before the version was recorded can only be 5.25.0
 installed_version() { ! installed || cat "$EXITLAG_STATE/exitlag-version" 2>/dev/null || echo 5.25.0; }
 
+# Run ExitLag's Windows installer on a private, invisible X screen, so none of its windows reach the
+# desktop. EXITLAG_KIT_SHOW=1 shows them instead (also the fallback if no hidden screen starts).
+run_installer() (
+  exe=$1 xpid='' helpers=() limit=${EXITLAG_KIT_TIMEOUT:-600}
+  log=$EXITLAG_STATE/logs/setup-output.log flag=$EXITLAG_STATE/setup-timed-out
+  mkdir -p "$EXITLAG_STATE/logs"; rm -f "$flag"
+  num=$(mktemp)
+  trap 'kill ${helpers[@]+"${helpers[@]}"} $xpid 2>/dev/null; rm -f "$num"' EXIT
+  trap 'exit 130' INT TERM
+  if [[ -z ${EXITLAG_KIT_SHOW:-} ]] && command -v Xvfb >/dev/null; then
+    Xvfb -displayfd 3 -screen 0 1280x800x24 -nolisten tcp -ac 3>"$num" >/dev/null 2>&1 & xpid=$!
+    for ((i = 0; i < 100; i++)); do
+      [[ -s $num ]] && break
+      kill -0 "$xpid" 2>/dev/null || break
+      sleep 0.1
+    done
+  fi
+  if [[ -s $num ]]; then
+    export DISPLAY=:$(<"$num") XAUTHORITY=
+    unset WAYLAND_DISPLAY EXITLAG_DISPLAY
+    echo "Installing in the background, this takes a minute or two..."
+  else
+    echo "Installer windows will be visible. If one says the NDIS driver could not be installed, that is expected: click OK."
+  fi
+  answer_setup >/dev/null 2>&1 & helpers+=($!)
+  # a box nobody can see must not hang the install for ever: end this install's sandbox
+  { for ((s = 0; s < limit; s++)); do sleep 1; done
+    touch "$flag"; pkill -f -- "bwrap .*--bind $EXITLAG_STATE/home /home/sbx"
+  } >/dev/null 2>&1 & helpers+=($!)
+  "$APP/install.sh" "$exe" >"$log" 2>&1; rc=$?
+  if ((rc != 0)); then
+    tail -n 15 "$log" >&2
+    [[ ! -f $flag ]] || echo "exitlag-kit: the installer did not finish in time." >&2
+    echo "exitlag-kit: install failed, full output in $log" >&2
+    echo "To watch the installer's windows: EXITLAG_KIT_SHOW=1 exitlag-kit install $exe" >&2
+  fi
+  rm -f "$flag"
+  exit $rc
+)
+
 install_cmd() {
   local exe=${1:-$HOME/Downloads/SetupExitLag-$VERSION-x64.exe}
   [[ -f $exe ]] || die "installer not found: $exe (download it from your ExitLag account)"
@@ -41,16 +81,13 @@ install_cmd() {
     die "only ExitLag $VERSION is supported, not $(basename "$exe")"
   running && die "stop ExitLag first: exitlag-kit off"
   mkdir -p "$EXITLAG_STATE"
-  echo "A window may say the NDIS driver could not be installed: that is expected (click OK if it stays)."
   local old; old=$(installed_version)
   if [[ -n $old && $old != "$VERSION" && -d $EXITLAG_STATE/original ]]; then
     # put ExitLag's own files back and set the old backups aside, so the new ones get backed up
     "$APP/shim/apply.sh" --revert || true
     mv "$EXITLAG_STATE/original" "$EXITLAG_STATE/original-$old-$(date +%s)"
   fi
-  answer_setup & local watcher=$!
-  "$APP/install.sh" "$exe"; local rc=$?
-  kill "$watcher" 2>/dev/null
+  run_installer "$exe"; local rc=$?
   ((rc == 0)) || return $rc
   echo "$VERSION" >"$EXITLAG_STATE/exitlag-version"
   # EXITLAG_KIT_KEEP=1 keeps every file ExitLag installed; the marker remembers that across updates
@@ -151,8 +188,8 @@ share_wine_files() {
 # press Enter on the installer's one message box (title "Setup", the installer's own process only)
 answer_setup() {
   command -v xdotool >/dev/null || return 0
-  local i w
-  for ((i = 0; i < 180; i++)); do
+  local w
+  while :; do
     for w in $(xdotool search --onlyvisible --class setup.tmp 2>/dev/null); do
       [[ $(xdotool getwindowname "$w" 2>/dev/null) == Setup ]] && xdotool key --window "$w" Return >/dev/null 2>&1
     done

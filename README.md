@@ -26,7 +26,8 @@ curl -fsSL https://raw.githubusercontent.com/bladescorp/exitlag-kit/main/get.sh 
 ```
 
 It waits for you to download the ExitLag installer if it isn't in your Downloads folder, asks for your
-sudo password and installs the app. It does not choose any game for you. Then press **Super+Space** (or open
+sudo password and installs the app without showing any installer windows. It does not choose any game
+for you. Then press **Super+Space** (or open
 your app menu) and type **ExitLag**. Run the same command again to update.
 
 Read [get.sh](get.sh) first if you don't like piping a script into a shell. By hand:
