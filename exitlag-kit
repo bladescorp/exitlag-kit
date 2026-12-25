@@ -3,6 +3,7 @@
 #
 #   exitlag-kit install [SetupExitLag-5.25.0-x64.exe]   put ExitLag in a private Wine prefix
 #   exitlag-kit setup [--sk-europe | --games ID,...]    install the routing service (sudo)
+#   exitlag-kit slim                                    drop unused Windows files (install does this)
 #   exitlag-kit find NAME                               look up a game's id
 #   exitlag-kit on                                      start ExitLag
 #   exitlag-kit off [-f]                                stop it (-f: even with a game connected)
@@ -34,7 +35,52 @@ install_cmd() {
   answer_setup & local watcher=$!
   "$APP/install.sh" "$exe"; local rc=$?
   kill "$watcher" 2>/dev/null
-  return $rc
+  ((rc == 0)) || return $rc
+  # EXITLAG_KIT_KEEP=1 keeps every file ExitLag installed
+  # the marker stops get.sh from slimming this copy on the next update
+  if [[ -n ${EXITLAG_KIT_KEEP:-} ]]; then
+    touch "$EXITLAG_STATE/keep-all-files"
+  else
+    rm -f "$EXITLAG_STATE/keep-all-files"
+    slim_cmd
+  fi
+}
+
+# What only makes sense on Windows: the uninstaller, FPS overlay service, autostart and reboot
+# helpers, driver installers, and renderers that are unused here (ExitLag runs on OpenGL).
+# PresentMonAPI2.dll stays: ExitLag.exe links to it and will not start without it.
+UNUSED=(unins000.exe unins000.dat unins000.msg ExitLagPmService.exe
+        exitlag_autostart.exe exitlag_reboot_required.exe nfregdrv.exe snetcfg.exe drivers
+        opengl32sw.dll dxcompiler.dll dxil.dll d3dcompiler_47.dll)
+
+slim_cmd() {
+  installed || die "not installed yet: exitlag-kit install"
+  running && die "close ExitLag first"
+  local c=$EXITLAG_STATE/home/pfx/drive_c f before
+  before=$(du -sb "$c/exitlag" | cut -f1)
+  for f in "${UNUSED[@]}"; do rm -rf "${c:?}/exitlag/$f"; done
+  echo "removed $(((before - $(du -sb "$c/exitlag" | cut -f1)) / 1048576)) MiB of Windows-only files"
+  share_wine_files "$c/windows"
+}
+
+# Wine copies its own DLLs into every prefix. On btrfs or XFS the copies can share the original's
+# blocks (a reflink): same files, no extra space. Elsewhere this does nothing.
+share_wine_files() {
+  local win=$1 wine pair f src n=0 bytes=0
+  wine=$(dirname "$(readlink -f "$(command -v wine)")")/../lib/wine
+  for pair in system32:x86_64-windows syswow64:i386-windows; do
+    for f in "$win/${pair%:*}"/*; do
+      src=$wine/${pair#*:}/${f##*/}
+      [[ -f $f && ! -L $f && -f $src ]] && cmp -s "$f" "$src" || continue
+      if cp --reflink=always "$src" "$f.shared" 2>/dev/null; then
+        mv -f "$f.shared" "$f"; n=$((n + 1)); bytes=$((bytes + $(stat -c %s "$f")))
+      else
+        rm -f "$f.shared"
+        ((n)) || { echo "this filesystem cannot share files; Wine's copies stay as they are"; return 0; }
+      fi
+    done
+  done
+  echo "shared $((bytes / 1048576)) MiB of Wine files with the system copy ($n files)"
 }
 
 # press Enter on the installer's one message box (title "Setup", the installer's own process only)
@@ -84,9 +130,14 @@ answer_popup() {
 any_running() { pgrep -f -- "bwrap .*--bind [^ ]+ /home/sbx( |$)" >/dev/null; }
 
 on_cmd() {
-  if any_running; then echo "ExitLag is already running"; notify "ExitLag is already running"; return; fi
+  if any_running; then
+    local m="ExitLag is already running. Click the small white ExitLag pill to bring its window back, or quit with: exitlag-kit off"
+    echo "$m"; notify "$m"; return
+  fi
   installed || die "not installed yet: exitlag-kit install"
   [[ -f /etc/systemd/system/$UNIT ]] || die "routing service missing: run exitlag-kit setup"
+  # console logs pile up, one per start: keep the last five
+  ls -t "$EXITLAG_STATE"/logs/*.log 2>/dev/null | tail -n +6 | xargs -r -d '\n' rm -f
   setsid --fork "$APP/launch.sh" >/dev/null 2>&1 </dev/null
   answer_popup
   running || die "ExitLag did not start; see $EXITLAG_STATE/logs"
@@ -134,7 +185,8 @@ case $cmd in
   on) on_cmd ;;
   off) off_cmd "${1:-}" ;;
   status) status_cmd ;;
+  slim) slim_cmd ;;
   uninstall) sudo "$APP/redirector/system-install.sh" --uninstall
              echo "ExitLag itself and your sign-in are in $EXITLAG_STATE; delete that folder to remove them." ;;
-  *) sed -n '2,13p' "$0"; [[ $cmd == help || $cmd == --help || $cmd == -h ]] ;;
+  *) sed -n '2,14p' "$0"; [[ $cmd == help || $cmd == --help || $cmd == -h ]] ;;
 esac

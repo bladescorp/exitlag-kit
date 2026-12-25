@@ -49,6 +49,9 @@ main() {
   if ((!installed)); then
     step "Installing ExitLag (takes a minute or two)"
     exitlag-kit install "$exe"
+  elif [[ ! -f $state/keep-all-files ]]; then
+    step "Cleaning up unused files"
+    exitlag-kit slim || echo "Close ExitLag, then run: exitlag-kit slim"
   fi
 
   step "Setting up the routing service"
@@ -65,6 +68,15 @@ main() {
     sudo /usr/lib/exitlag-kit/redirector/system-install.sh --games "${games:-,}" "${file[@]}"
   else
     choose_game
+  fi
+
+  # Hyprland: one line in your config so ExitLag tiles like other windows (harmless once removed)
+  local hypr=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua rule=/usr/share/exitlag-kit/hyprland.lua
+  if [[ -f $hypr ]]; then
+    if ! grep -qF "$rule" "$hypr"; then
+      printf '\npcall(dofile, "%s") -- exitlag-kit: ExitLag tiles like other windows\n' "$rule" >>"$hypr"
+      hyprctl reload >/dev/null 2>&1 || true
+    fi
   fi
 
   step "Done"

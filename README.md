@@ -43,6 +43,35 @@ exitlag-kit on
 
 Sign in, pick your game and apply its route **before** the game connects.
 
+## Window and tray (Hyprland)
+
+The installer adds one line to `~/.config/hypr/hyprland.lua` that loads
+`/usr/share/exitlag-kit/hyprland.lua`, so ExitLag opens tiled and your tiling keybinds act on it as
+on any window. Delete that line to undo. It takes effect for windows opened afterwards (after an
+update, run `hyprctl reload`). Limits: ExitLag draws a fixed-size interface (1280x720 to sign in,
+632x694 after), so a narrower tile cuts off the right side, and a bigger one leaves it in the
+top-left. Super+T floats it again. The rule's matching was tested,
+but not yet on a real ExitLag window.
+
+Once you are signed in, closing the window can hide ExitLag to the tray instead of quitting, and
+it keeps routing. The tray shows up as a small white pill with the ExitLag icon; clicking it should
+bring the window back (not tested by us). To quit: `exitlag-kit off`.
+
+## Disk space
+
+`install` removes parts of ExitLag that only work on Windows (uninstaller, FPS overlay service,
+driver installers, unused renderers) and, on btrfs or XFS, shares Wine's duplicate files with the
+system copy. Run `exitlag-kit slim` to do it again, for example after a Wine update. Options inside ExitLag's
+own window can't be removed; the app is closed source.
+
+The slimmed copy was only tested up to the sign-in screen. If something fails after you sign in, get
+the full copy back (you sign in again):
+
+```sh
+rm -rf ~/.local/share/exitlag-kit
+EXITLAG_KIT_KEEP=1 exitlag-kit install ~/Downloads/SetupExitLag-5.25.0-x64.exe
+```
+
 ## Telling it which game to route
 
 Either start the game through ExitLag with a Steam launch option (works for any game ExitLag knows):
@@ -72,9 +101,9 @@ about 110 ms to 130-135 ms.
 
 ## Stopping and removing
 
-- Close the ExitLag window, or `exitlag-kit off`. Either one drops **every connection listed by
-  `status`**, including the `via direct` ones: ExitLag passed those, but they still run through the
-  local service.
+- Quit with `exitlag-kit off`. Quitting drops **every connection listed by `status`**, including the
+  `via direct` ones: ExitLag passed those, but they still run through the local service. Closing the
+  window may only hide ExitLag (see above), which drops nothing.
 - `exitlag-kit uninstall` removes the routing service. `sudo pacman -R exitlag-kit` removes the package.
   Your ExitLag sign-in stays in `~/.local/share/exitlag-kit` until you delete it.
 
