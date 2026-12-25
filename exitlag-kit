@@ -129,11 +129,31 @@ answer_popup() {
 # any copy of ExitLag, this package's or another: two would fight over the same ports and service
 any_running() { pgrep -f -- "bwrap .*--bind [^ ]+ /home/sbx( |$)" >/dev/null; }
 
-on_cmd() {
-  if any_running; then
-    local m="ExitLag is already running. Click the small white ExitLag pill to bring its window back, or quit with: exitlag-kit off"
-    echo "$m"; notify "$m"; return
+# ExitLag is already running: focus its window, or if it is hidden in the tray, bring the tray
+# icon to this workspace so it can be clicked (Hyprland; elsewhere just say where to look)
+show_window() {
+  local kind='' addr='' ws m="ExitLag is already running. Click its small white tray pill to show the window, or quit with: exitlag-kit off"
+  read -r kind addr < <(hyprctl clients -j 2>/dev/null | python3 -I -c '
+import json, sys
+c = json.load(sys.stdin)
+for kind, cls, title in (("window", "exitlag.exe", "ExitLag"), ("tray", "explorer.exe", "")):
+    for w in c:
+        if w["class"] == cls and w["title"] == title:
+            print(kind, w["address"]); sys.exit()
+' 2>/dev/null) || true
+  if [[ $kind == window ]]; then
+    hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
+    return
   fi
+  if [[ $kind == tray ]]; then
+    ws=$(hyprctl activeworkspace -j | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+    hyprctl dispatch "hl.dsp.window.move({ workspace = \"$ws\", follow = false, window = \"address:$addr\" })" >/dev/null
+  fi
+  echo "$m"; notify "$m"
+}
+
+on_cmd() {
+  if any_running; then show_window; return; fi
   installed || die "not installed yet: exitlag-kit install"
   [[ -f /etc/systemd/system/$UNIT ]] || die "routing service missing: run exitlag-kit setup"
   # console logs pile up, one per start: keep the last five

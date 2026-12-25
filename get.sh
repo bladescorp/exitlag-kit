@@ -73,10 +73,10 @@ main() {
   # Hyprland: one line in your config so ExitLag tiles like other windows (harmless once removed)
   local hypr=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua rule=/usr/share/exitlag-kit/hyprland.lua
   if [[ -f $hypr ]]; then
-    if ! grep -qF "$rule" "$hypr"; then
+    grep -qF "$rule" "$hypr" ||
       printf '\npcall(dofile, "%s") -- exitlag-kit: ExitLag tiles like other windows\n' "$rule" >>"$hypr"
-      hyprctl reload >/dev/null 2>&1 || true
-    fi
+    # every run: the line may be there already while the file it loads has just changed
+    hyprctl reload >/dev/null 2>&1 || true
   fi
 
   step "Done"

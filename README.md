@@ -47,15 +47,16 @@ Sign in, pick your game and apply its route **before** the game connects.
 
 The installer adds one line to `~/.config/hypr/hyprland.lua` that loads
 `/usr/share/exitlag-kit/hyprland.lua`, so ExitLag opens tiled and your tiling keybinds act on it as
-on any window. Delete that line to undo. It takes effect for windows opened afterwards (after an
-update, run `hyprctl reload`). Limits: ExitLag draws a fixed-size interface (1280x720 to sign in,
+on any window. Delete that line to undo. It acts on windows opened afterwards. Limits: ExitLag draws a fixed-size interface (1280x720 to sign in,
 632x694 after), so a narrower tile cuts off the right side, and a bigger one leaves it in the
-top-left. Super+T floats it again. The rule's matching was tested,
-but not yet on a real ExitLag window.
+top-left. Super+T floats it again. Tiling was seen working on the sign-in
+window; the signed-in window is not confirmed yet.
 
 Once you are signed in, closing the window can hide ExitLag to the tray instead of quitting, and
-it keeps routing. The tray shows up as a small white pill with the ExitLag icon; clicking it should
-bring the window back (not tested by us). To quit: `exitlag-kit off`.
+it keeps routing. Wine draws the tray as a small white pill with the ExitLag icon; the Hyprland rule
+keeps it out of sight. To get a hidden window back, open **ExitLag** again from your app menu: the
+pill appears, and clicking it should show the window (not tested by us). The rule also hides the
+tray window of any other Wine program. To quit: `exitlag-kit off`.
 
 ## Disk space
 
