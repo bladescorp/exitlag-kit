@@ -63,8 +63,9 @@ about 110 ms to 130-135 ms.
 
 ## Stopping and removing
 
-- Close the ExitLag window, or `exitlag-kit off`. Stopping while a game is connected through ExitLag
-  disconnects it.
+- Close the ExitLag window, or `exitlag-kit off`. Either one drops **every connection listed by
+  `status`**, including the `via direct` ones: ExitLag passed those, but they still run through the
+  local service.
 - `exitlag-kit uninstall` removes the routing service. `sudo pacman -R exitlag-kit` removes the package.
   Your ExitLag sign-in stays in `~/.local/share/exitlag-kit` until you delete it.
 
@@ -82,6 +83,7 @@ Two small patches (`*.patch`): the debug commands above, and support for a read-
 
 ## Tested
 
-A clean install and ExitLag's start to the sign-in screen, from the package, on Arch. Routing was
-tested with Spiral Knights using unpatched upstream 0.3.0. Other games and distributions are
-untested.
+On Arch: a clean install and ExitLag's start to the sign-in screen from the package, and upstream's
+end-to-end routing test (a stand-in in ExitLag's place) with the patched component. A real game was
+routed only with unpatched upstream 0.3.0 (Spiral Knights). `setup` from this package, other games and
+other distributions are untested.

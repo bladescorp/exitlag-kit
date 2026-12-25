@@ -81,16 +81,17 @@ service_log() {
   journalctl -u $UNIT --since "${since% *}" -o cat --no-pager 2>/dev/null
 }
 
-# TCP connections relayed now: announced "via exitlag" and not yet closed
-open_relays() {
-  service_log | awk '/ via exitlag$/ && $3 ~ /^#/ { open[$3] = $4 " " $5 " " $6 " " $7 }
+# TCP connections now passing through the service and not yet closed. "via direct" ones count too:
+# ExitLag passed them, but they still run through the redirector and drop when it stops.
+open_connections() {
+  service_log | awk '/ via (exitlag|direct)$/ && $3 ~ /^#/ { open[$3] = $4 " " $5 " " $6 " " $7 " via " $9 }
                      $4 == "closed" { delete open[$3] }
                      END { for (i in open) print open[i] }'
 }
 
 off_cmd() {
-  if [[ ${1:-} != -f && -n $(open_relays) ]]; then
-    die "a game is connected through ExitLag and would disconnect. Force with: exitlag-kit off -f"
+  if [[ ${1:-} != -f && -n $(open_connections) ]]; then
+    die "a game is connected through the service and would disconnect (see status). Force with: exitlag-kit off -f"
   fi
   "$APP/launch.sh" --kill
 }
@@ -99,8 +100,8 @@ status_cmd() {
   if running; then echo "ExitLag: running"; else echo "ExitLag: stopped"; fi
   if [[ $(systemctl is-active $UNIT) == active ]]; then
     [[ -n $(service_log) ]] || echo "cannot read the service log (join the systemd-journal group)"
-    local r; r=$(open_relays)
-    echo "${r:-no TCP connection is going through ExitLag}"
+    local r; r=$(open_connections)
+    echo "${r:-no TCP connection is going through the service}"
     service_log | grep ' udp .* via ' | tail -3 | cut -d' ' -f3-
   fi
   local n; n=$(grep -cE 'Route is not registered|Cannot find FS' "$EXITLAG_STATE/home/client.log" 2>/dev/null)
