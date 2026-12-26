@@ -242,31 +242,59 @@ answer_popup() {
 # any copy of ExitLag, this package's or another: two would fight over the same ports and service
 any_running() { pgrep -f -- "bwrap .*--bind [^ ]+ /home/sbx( |$)" >/dev/null; }
 
-# ExitLag is already running: focus its window, or if it is hidden in the tray, bring the tray
-# icon to this workspace so it can be clicked (Hyprland; elsewhere just say where to look)
-show_window() {
-  local kind='' addr='' ws m="ExitLag is already running. Click its small white tray pill to show the window, or quit with: exitlag-kit off"
-  read -r kind addr < <(hyprctl clients -j 2>/dev/null | python3 -I -c '
-import json, sys
-c = json.load(sys.stdin)
-for kind, cls, title in (("window", "exitlag.exe", "ExitLag"), ("tray", "explorer.exe", "")):
-    for w in c:
-        if w["class"] == cls and w["title"] == title:
-            print(kind, w["address"]); sys.exit()
-' 2>/dev/null) || true
-  if [[ $kind == window ]]; then
-    hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
-    return
+# is ExitLag's main window on screen (any workspace)? Its address is printed for Hyprland.
+main_window() {
+  local out
+  if out=$(hyprctl clients -j 2>/dev/null); then
+    python3 -I -c 'import json, sys
+for w in json.load(sys.stdin):
+    if w["class"] == "exitlag.exe" and w["title"] == "ExitLag":
+        print(w["address"]); sys.exit()
+sys.exit(1)' <<<"$out"
+  else
+    xdotool search --onlyvisible --name '^ExitLag$' >/dev/null 2>&1
   fi
-  if [[ $kind == tray ]]; then
-    ws=$(hyprctl activeworkspace -j | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["id"])')
-    hyprctl dispatch "hl.dsp.window.move({ workspace = \"$ws\", follow = false, window = \"address:$addr\" })" >/dev/null
+}
+
+# seconds since this copy's sandbox started
+sandbox_age() {
+  local pid
+  pid=$(pgrep -o -f -- "bwrap .*--bind $EXITLAG_STATE/home /home/sbx") || { echo 0; return; }
+  ps -o etimes= -p "$pid" | tr -d ' '
+}
+
+# ExitLag is already running. Returns 0 when there is nothing to start, 1 after stopping a copy whose
+# window is hidden (closed to the tray, which has no icon here): the caller then starts it again.
+already_running() {
+  local addr m
+  if addr=$(main_window); then
+    [[ -z $addr ]] || hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
+    return 0
   fi
-  echo "$m"; notify "$m"
+  if ! running; then m="Another copy of ExitLag is already running. Quit that one first."
+  elif (($(sandbox_age) < 60)); then m="ExitLag is still starting, give it a moment."
+  elif [[ -n $(open_connections) ]]; then
+    m="ExitLag is hidden and routing a game, so it was not restarted. To quit (the game disconnects): exitlag-kit off -f"
+  else
+    "$APP/launch.sh" --kill >/dev/null 2>&1
+    local i
+    for ((i = 0; i < 50; i++)); do running || return 1; sleep 0.1; done
+    m="ExitLag is stuck and could not be stopped: exitlag-kit off -f"
+  fi
+  echo "$m"; notify "$m"; return 0
+}
+
+# Wine draws a tray icon as a small floating window on desktops without a tray: turn it off. Only
+# while Wine is not running, or its own copy of the registry would overwrite this.
+hide_tray() {
+  local reg=$EXITLAG_STATE/home/pfx/user.reg
+  [[ -f $reg ]] || return 0
+  grep -q '^"ShowSystray"=dword:00000000' "$reg" ||
+    printf '\n[Software\\\\Wine\\\\Explorer] %s\n"ShowSystray"=dword:00000000\n' "$(date +%s)" >>"$reg"
 }
 
 on_cmd() {
-  if any_running; then show_window; return; fi
+  if any_running && already_running; then return; fi
   if offer_update; then return; fi
   installed || die "not installed yet: exitlag-kit install"
   [[ $(installed_version) == "$VERSION" ]] ||
@@ -274,6 +302,7 @@ on_cmd() {
   [[ -f /etc/systemd/system/$UNIT ]] || die "routing service missing: run exitlag-kit setup"
   # console logs pile up, one per start: keep the last five
   ls -t "$EXITLAG_STATE"/logs/*.log 2>/dev/null | tail -n +6 | xargs -r -d '\n' rm -f
+  hide_tray
   local out=$EXITLAG_STATE/logs/start-output.log pid
   mkdir -p "$EXITLAG_STATE/logs"
   setsid "$APP/launch.sh" >"$out" 2>&1 </dev/null & pid=$!

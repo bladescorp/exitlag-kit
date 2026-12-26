@@ -63,7 +63,7 @@ after 60 days without repository activity; re-enable it on the Actions tab.
 Its installer could delete your desktop's X11 socket, after which X11 programs would not open. Log out
 and back in to restore it, then update.
 
-## Window and tray (Hyprland)
+## Window (Hyprland)
 
 The installer adds one line to `~/.config/hypr/hyprland.lua` that loads
 `/usr/share/exitlag-kit/hyprland.lua`, so ExitLag opens tiled and your tiling keybinds act on it as
@@ -72,11 +72,9 @@ on any window. Delete that line to undo. It acts on windows opened afterwards. L
 top-left. Super+T floats it again. Tiling was seen working on the sign-in
 window; the signed-in window is not confirmed yet.
 
-Once you are signed in, closing the window can hide ExitLag to the tray instead of quitting, and
-it keeps routing. Wine draws the tray as a small white pill with the ExitLag icon; the Hyprland rule
-keeps it out of sight. To get a hidden window back, open **ExitLag** again from your app menu: the
-pill appears, and clicking it should show the window (not tested by us). The rule also hides the
-tray window of any other Wine program. To quit: `exitlag-kit off`.
+Closing the window can leave ExitLag running hidden, still routing: there is no tray icon. Open
+**ExitLag** again from your app menu: if no game is connected it restarts and shows its window; if one
+is, it says so and leaves it running. To quit: `exitlag-kit off`.
 
 ## Disk space
 
@@ -139,7 +137,9 @@ program read ExitLag's memory.
 
 ## Differences from upstream
 
-Two small patches (`*.patch`): the debug commands above, and support for a read-only install folder.
+Three small patches (`*.patch`): the debug commands above, support for a read-only install folder, and
+sharing the IPC namespace with the desktop. Without that last one ExitLag can crash while drawing
+(`X_ShmPutImage BadValue`); with it, ExitLag can also see other programs' shared memory.
 
 ## Tested
 

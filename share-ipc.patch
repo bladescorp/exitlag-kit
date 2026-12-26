@@ -1,0 +1,23 @@
+--- a/scripts/common.sh	2026-12-25 20:09:18.964015486 -0500
++++ b/scripts/common.sh	2026-12-25 20:09:18.970383671 -0500
+@@ -144,7 +144,10 @@
+   [[ -S $xsock ]] || die "X socket $xsock not found"
+ 
+   local -a args=(
+-    --unshare-all --die-with-parent --new-session
++    # exitlag-kit: not --unshare-all. With a private IPC namespace the X server looks up this sandbox's
++    # shared-memory ids in the host's list: ExitLag crashes (X_ShmPutImage BadValue) or the server reads
++    # another program's segment. The network is unshared below unless the sandbox is online.
++    --unshare-user-try --unshare-pid --unshare-uts --unshare-cgroup-try --die-with-parent --new-session
+     "${SBX_SYSTEM[@]}"
+     --proc /proc --dev /dev --tmpfs /tmp
+     --ro-bind "$xsock" "$xsock"
+@@ -161,7 +164,7 @@
+     --setenv PATH "$IN_HOME/.bin:$SBX_PATH"
+     --chdir "$IN_HOME"
+   )
+-  [[ $net == online ]] && args+=(--share-net)
++  [[ $net == online ]] || args+=(--unshare-net)
+ 
+   local f
+   for f in /etc/static /etc/passwd /etc/group /etc/fonts /etc/ssl /etc/pki /etc/ca-certificates \
