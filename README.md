@@ -63,14 +63,10 @@ after 60 days without repository activity; re-enable it on the Actions tab.
 Its installer could delete your desktop's X11 socket, after which X11 programs would not open. Log out
 and back in to restore it, then update.
 
-## Window (Hyprland)
+## Window
 
-The installer adds one line to `~/.config/hypr/hyprland.lua` that loads
-`/usr/share/exitlag-kit/hyprland.lua`, so ExitLag opens tiled and your tiling keybinds act on it as
-on any window. Delete that line to undo. It acts on windows opened afterwards. Limits: ExitLag draws a fixed-size interface (1280x720 to sign in,
-632x694 after), so a narrower tile cuts off the right side, and a bigger one leaves it in the
-top-left. Super+T floats it again. Tiling was seen working on the sign-in
-window; the signed-in window is not confirmed yet.
+ExitLag opens as a floating window at its own size. Version 0.6.3 and earlier added a Hyprland rule
+that tiled it, which could leave it running with no window; updating removes that rule.
 
 Closing the window can leave ExitLag running hidden, still routing: there is no tray icon. Open
 **ExitLag** again from your app menu: if no game is connected it restarts and shows its window; if one

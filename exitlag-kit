@@ -72,7 +72,8 @@ run_installer() (
   else
     echo "Installer windows will be visible. If one says the NDIS driver could not be installed, that is expected: click OK."
   fi
-  answer_setup >/dev/null 2>&1 & helpers+=($!)
+  # it presses keys, so only on the private screen: on the desktop they could land anywhere
+  [[ -z $num ]] || { answer_setup >/dev/null 2>&1 & helpers+=($!); }
   # a box nobody can see must not hang the install for ever: end this install's sandbox
   { for ((s = 0; s < limit; s++)); do sleep 1; done
     touch "$flag"; pkill -f -- "bwrap .*--bind $EXITLAG_STATE/home /home/sbx"
@@ -119,16 +120,25 @@ patch_cmd() {
   "$APP/shim/apply.sh"
 }
 
-# once a day: is there a newer release? Turn off with EXITLAG_KIT_NO_UPDATE_CHECK=1
+# Is there a newer release? Read from what the last check saved, so starting never waits for the
+# network; offered at most once a day. Turn off with EXITLAG_KIT_NO_UPDATE_CHECK=1
 newer_release() {
   [[ -z ${EXITLAG_KIT_NO_UPDATE_CHECK:-} ]] || return 1
-  local stamp=$EXITLAG_STATE/update-checked url have
-  [[ -z $(find "$stamp" -mtime -1 2>/dev/null) ]] || return 1
-  url=$(curl -s -m 5 -o /dev/null -w '%{redirect_url}' "$REPO/releases/latest") || return 1
-  [[ $url == */tag/v* ]] || return 1   # offline or odd answer: ask again next time
-  mkdir -p "$EXITLAG_STATE"; touch "$stamp"
+  local latest have offered=$EXITLAG_STATE/update-offered
+  [[ -z $(find "$offered" -mtime -1 2>/dev/null) ]] || return 1
+  latest=$(cat "$EXITLAG_STATE/latest-release" 2>/dev/null) || return 1
   have=$(pacman -Q exitlag-kit 2>/dev/null | awk '{sub(/-[^-]*$/, "", $2); print $2}')
-  [[ -n $have && $(vercmp "${url##*/tag/v}" "$have") -gt 0 ]]
+  [[ -n $latest && -n $have && $(vercmp "$latest" "$have") -gt 0 ]] || return 1
+  touch "$offered"
+}
+
+# ask GitHub which release is newest and save it for the next start (runs in the background)
+check_release() {
+  [[ -z ${EXITLAG_KIT_NO_UPDATE_CHECK:-} ]] || return 0
+  local url
+  url=$(curl -s -m 5 -o /dev/null -w '%{redirect_url}' "$REPO/releases/latest") || return 0
+  [[ $url == */tag/v* ]] || return 0
+  mkdir -p "$EXITLAG_STATE" && echo "${url##*/tag/v}" >"$EXITLAG_STATE/latest-release"
 }
 
 # offer the update in a terminal. True when that terminal takes over (it starts ExitLag afterwards)
@@ -221,21 +231,48 @@ setup_cmd() {
   sudo "$APP/redirector/system-install.sh" "${args[@]}"
 }
 
-# ExitLag asks "repair WMI?" under Wine: answer No. Only a small dialog of ExitLag gets the keys;
-# the main window showing up first means there was no question.
+# the size of a window titled exactly ExitLag (xdotool's --name ignores case, and there is a hidden
+# helper window called "exitlag")
+exitlag_window_size() {
+  [[ $(xdotool getwindowname "$1" 2>/dev/null) == ExitLag ]] || return 1
+  xdotool getwindowgeometry "$1" 2>/dev/null | sed -n 's/.*Geometry: \([0-9]*\)x\([0-9]*\)/\1 \2/p'
+}
+
+# ask a window to close, as its X button would: no key presses, so nothing can get stuck down or be
+# typed into another program
+close_window() {
+  python3 -I - "$1" <<'PY'
+import ctypes as c, sys
+x = c.CDLL("libX11.so.6")
+P, U = c.c_void_p, c.c_ulong
+x.XOpenDisplay.restype = P; x.XOpenDisplay.argtypes = [c.c_char_p]
+x.XInternAtom.restype = U; x.XInternAtom.argtypes = [P, c.c_char_p, c.c_int]
+x.XSendEvent.argtypes = [P, U, c.c_int, c.c_long, c.c_void_p]; x.XCloseDisplay.argtypes = [P]
+class ClientMessage(c.Structure):
+    _fields_ = [("type", c.c_int), ("serial", U), ("send_event", c.c_int), ("display", P), ("window", U),
+                ("message_type", U), ("format", c.c_int), ("data", c.c_long * 5), ("pad", c.c_long * 12)]
+d = x.XOpenDisplay(None)
+w = int(sys.argv[1])
+e = ClientMessage(type=33, window=w, message_type=x.XInternAtom(d, b"WM_PROTOCOLS", 0), format=32)
+e.data[0] = x.XInternAtom(d, b"WM_DELETE_WINDOW", 0)
+x.XSendEvent(d, w, 0, 0, c.byref(e))
+x.XCloseDisplay(d)
+PY
+}
+
+# ExitLag asks at every start whether to repair Windows' WMI. The answer is no: close the question as
+# soon as it appears (Wine reports that as Cancel). Stops at the main window, or when $1 exits.
 answer_popup() {
   command -v xdotool >/dev/null || return 0
   local i w width height
-  for ((i = 0; i < 60; i++)); do
+  for ((i = 0; i < 600; i++)); do   # up to a minute; often, so the question barely shows
     [[ -z ${1:-} ]] || kill -0 "$1" 2>/dev/null || return 0
     for w in $(xdotool search --onlyvisible --class exitlag.exe 2>/dev/null); do
-      read -r width height < <(xdotool getwindowgeometry "$w" 2>/dev/null | sed -n 's/.*Geometry: \([0-9]*\)x\([0-9]*\)/\1 \2/p')
-      [[ -n ${width:-} ]] || continue
-      if ((width < 450 && height < 250)); then
-        xdotool key --window "$w" alt+n 2>/dev/null; echo "answered the WMI question with No"; return
+      read -r width height < <(exitlag_window_size "$w") || continue
+      if ((width < 450 && height < 250)); then close_window "$w"; return
       elif ((width > 500)); then return; fi
     done
-    sleep 1
+    sleep 0.1
   done
 }
 
@@ -252,7 +289,11 @@ for w in json.load(sys.stdin):
         print(w["address"]); sys.exit()
 sys.exit(1)' <<<"$out"
   else
-    xdotool search --onlyvisible --name '^ExitLag$' >/dev/null 2>&1
+    local w width
+    for w in $(xdotool search --onlyvisible --class exitlag.exe 2>/dev/null); do
+      read -r width _ < <(exitlag_window_size "$w") && ((width >= 500)) && return
+    done
+    return 1
   fi
 }
 
@@ -272,7 +313,7 @@ already_running() {
     return 0
   fi
   if ! running; then m="Another copy of ExitLag is already running. Quit that one first."
-  elif (($(sandbox_age) < 60)); then m="ExitLag is still starting, give it a moment."
+  elif (($(sandbox_age) < 20)); then m="ExitLag is still starting, give it a moment."
   elif [[ -n $(open_connections) ]]; then
     m="ExitLag is hidden and routing a game, so it was not restarted. To quit (the game disconnects): exitlag-kit off -f"
   else
@@ -303,6 +344,8 @@ on_cmd() {
   # console logs pile up, one per start: keep the last five
   ls -t "$EXITLAG_STATE"/logs/*.log 2>/dev/null | tail -n +6 | xargs -r -d '\n' rm -f
   hide_tray
+  notify "Starting..."
+  check_release >/dev/null 2>&1 &
   local out=$EXITLAG_STATE/logs/start-output.log pid
   mkdir -p "$EXITLAG_STATE/logs"
   setsid "$APP/launch.sh" >"$out" 2>&1 </dev/null & pid=$!

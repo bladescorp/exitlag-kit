@@ -81,12 +81,10 @@ main() {
     exitlag-kit setup
   fi
 
-  # Hyprland: one line in your config so ExitLag tiles like other windows (harmless once removed)
-  local hypr=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua rule=/usr/share/exitlag-kit/hyprland.lua
-  if [[ -f $hypr ]]; then
-    grep -qF "$rule" "$hypr" ||
-      printf '\npcall(dofile, "%s") -- exitlag-kit: ExitLag tiles like other windows\n' "$rule" >>"$hypr"
-    # every run: the line may be there already while the file it loads has just changed
+  # earlier versions added a Hyprland rule that could leave ExitLag without a window: take it out
+  local hypr=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua
+  if [[ -f $hypr ]] && grep -q 'exitlag-kit/hyprland\.lua' "$hypr"; then
+    sed -i --follow-symlinks '/exitlag-kit\/hyprland\.lua/d' "$hypr"
     hyprctl reload >/dev/null 2>&1 || true
   fi
 
