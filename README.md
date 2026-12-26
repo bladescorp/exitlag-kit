@@ -58,6 +58,11 @@ Maintainers: a daily workflow opens an issue when upstream has a new release. No
 automatically, because this code runs as root on users' PCs. GitHub switches scheduled workflows off
 after 60 days without repository activity; re-enable it on the Actions tab.
 
+## If you installed v0.6.1
+
+Its installer could delete your desktop's X11 socket, after which X11 programs would not open. Log out
+and back in to restore it, then update.
+
 ## Window and tray (Hyprland)
 
 The installer adds one line to `~/.config/hypr/hyprland.lua` that loads

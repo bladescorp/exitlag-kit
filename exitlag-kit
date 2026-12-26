@@ -34,25 +34,39 @@ running() { pgrep -f -- "bwrap .*--bind $EXITLAG_STATE/home /home/sbx" >/dev/nul
 # copies made before the version was recorded can only be 5.25.0
 installed_version() { ! installed || cat "$EXITLAG_STATE/exitlag-version" 2>/dev/null || echo 5.25.0; }
 
+# Start Xvfb on a display number nothing else uses; sets num and xpid. Never let Xvfb pick the number
+# itself (-displayfd): it takes the desktop's own :0 and deletes its socket, after which no X11 program
+# can be opened.
+start_hidden_screen() {
+  command -v Xvfb >/dev/null || return 0
+  local n i taken
+  taken=$(ss -xl 2>/dev/null)
+  for ((n = 200; n < 300; n++)); do
+    [[ ! -e /tmp/.X$n-lock && ! -e /tmp/.X11-unix/X$n && ! -e /tmp/.X11-unix/X${n}_ ]] || continue
+    [[ $taken != *"/tmp/.X11-unix/X$n "* ]] || continue
+    Xvfb ":$n" -screen 0 1280x800x24 -nolisten tcp -ac >/dev/null 2>&1 & xpid=$!
+    for ((i = 0; i < 100; i++)); do
+      kill -0 "$xpid" 2>/dev/null || break
+      if [[ -S /tmp/.X11-unix/X$n ]]; then num=$n; return 0; fi
+      sleep 0.1
+    done
+    kill "$xpid" 2>/dev/null; xpid=''
+    return 0   # it would fail the same way on the next number: show the windows instead
+  done
+}
+
 # Run ExitLag's Windows installer on a private, invisible X screen, so none of its windows reach the
 # desktop. EXITLAG_KIT_SHOW=1 shows them instead (also the fallback if no hidden screen starts).
 run_installer() (
   exe=$1 xpid='' helpers=() limit=${EXITLAG_KIT_TIMEOUT:-600}
   log=$EXITLAG_STATE/logs/setup-output.log flag=$EXITLAG_STATE/setup-timed-out
   mkdir -p "$EXITLAG_STATE/logs"; rm -f "$flag"
-  num=$(mktemp)
-  trap 'kill ${helpers[@]+"${helpers[@]}"} $xpid 2>/dev/null; rm -f "$num"' EXIT
+  trap 'kill ${helpers[@]+"${helpers[@]}"} $xpid 2>/dev/null' EXIT
   trap 'exit 130' INT TERM
-  if [[ -z ${EXITLAG_KIT_SHOW:-} ]] && command -v Xvfb >/dev/null; then
-    Xvfb -displayfd 3 -screen 0 1280x800x24 -nolisten tcp -ac 3>"$num" >/dev/null 2>&1 & xpid=$!
-    for ((i = 0; i < 100; i++)); do
-      [[ -s $num ]] && break
-      kill -0 "$xpid" 2>/dev/null || break
-      sleep 0.1
-    done
-  fi
-  if [[ -s $num ]]; then
-    export DISPLAY=:$(<"$num") XAUTHORITY=
+  num=''
+  [[ -n ${EXITLAG_KIT_SHOW:-} ]] || start_hidden_screen
+  if [[ -n $num ]]; then
+    export DISPLAY=:$num XAUTHORITY=
     unset WAYLAND_DISPLAY EXITLAG_DISPLAY
     echo "Installing in the background, this takes a minute or two..."
   else
@@ -213,6 +227,7 @@ answer_popup() {
   command -v xdotool >/dev/null || return 0
   local i w width height
   for ((i = 0; i < 60; i++)); do
+    [[ -z ${1:-} ]] || kill -0 "$1" 2>/dev/null || return 0
     for w in $(xdotool search --onlyvisible --class exitlag.exe 2>/dev/null); do
       read -r width height < <(xdotool getwindowgeometry "$w" 2>/dev/null | sed -n 's/.*Geometry: \([0-9]*\)x\([0-9]*\)/\1 \2/p')
       [[ -n ${width:-} ]] || continue
@@ -259,9 +274,11 @@ on_cmd() {
   [[ -f /etc/systemd/system/$UNIT ]] || die "routing service missing: run exitlag-kit setup"
   # console logs pile up, one per start: keep the last five
   ls -t "$EXITLAG_STATE"/logs/*.log 2>/dev/null | tail -n +6 | xargs -r -d '\n' rm -f
-  setsid --fork "$APP/launch.sh" >/dev/null 2>&1 </dev/null
-  answer_popup
-  running || die "ExitLag did not start; see $EXITLAG_STATE/logs"
+  local out=$EXITLAG_STATE/logs/start-output.log pid
+  mkdir -p "$EXITLAG_STATE/logs"
+  setsid "$APP/launch.sh" >"$out" 2>&1 </dev/null & pid=$!
+  answer_popup "$pid"
+  running || die "ExitLag did not start: $(tail -n 1 "$out") (log: $out)"
   echo "ExitLag is running. Pick your game and apply its route BEFORE the game connects."
 }
 
