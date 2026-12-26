@@ -133,8 +133,10 @@ program read ExitLag's memory.
 
 ## Differences from upstream
 
-Three small patches (`*.patch`): the debug commands above, support for a read-only install folder, and
-sharing the IPC namespace with the desktop. Without that last one ExitLag can crash while drawing
+Four small patches (`*.patch`): the debug commands above, support for a read-only install folder,
+sharing the IPC namespace with the desktop, and a guard around pings in the shim: Wine frees a ping's
+memory twice when it cannot be sent at all (every IPv6 ping without an IPv6 route), which stopped route
+analysis part-way or crashed ExitLag. About the shared IPC: without it ExitLag can crash while drawing
 (`X_ShmPutImage BadValue`); with it, ExitLag can also see other programs' shared memory.
 
 ## Tested

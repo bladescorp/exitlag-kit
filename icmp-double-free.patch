@@ -1,0 +1,93 @@
+--- a/shim/nfapi/nfapi.c	2026-12-25 20:40:04.973051478 -0500
++++ b/shim/nfapi/nfapi.c	2026-12-25 20:40:04.979220293 -0500
+@@ -275,6 +275,80 @@
+  */
+ static DWORD WINAPI not_supported(void) { return ERROR_NOT_SUPPORTED; }
+ 
++/*
++ * Wine (11.20 to 11.23 at least) frees an ICMP request twice when sending it fails at once:
++ * icmp_send_echo() in iphlpapi frees its context on any status but STATUS_PENDING, and
++ * icmp_iocp_callback() then runs for the same request and frees it again. On a machine without an IPv6
++ * route that is every IPv6 ping, over a thousand per route analysis: the damaged heap stops the analysis
++ * part-way or crashes ExitLag. IPv4 pings share that code (no route: network just dropped).
++ * So ask the routing table first (connect() on a UDP socket sends nothing), and fail the way Wine would.
++ * Only calls with an event or APC have the context; the others are passed through.
++ */
++typedef DWORD(WINAPI *icmp6_send_fn)(HANDLE, HANDLE, void *, void *, struct sockaddr_in6 *, struct sockaddr_in6 *,
++                                     void *, WORD, void *, void *, DWORD, DWORD);
++typedef DWORD(WINAPI *icmp_send_fn)(HANDLE, HANDLE, void *, void *, DWORD, void *, WORD, void *, void *, DWORD, DWORD);
++typedef DWORD(WINAPI *icmp_send_ex_fn)(HANDLE, HANDLE, void *, void *, DWORD, DWORD, void *, WORD, void *, void *,
++                                       DWORD, DWORD);
++static icmp6_send_fn o_Icmp6SendEcho2;
++static icmp_send_fn o_IcmpSendEcho2;
++static icmp_send_ex_fn o_IcmpSendEcho2Ex;
++
++static BOOL has_route(const struct sockaddr *dst, int len)
++{
++    static LONG started;
++    if (!InterlockedCompareExchange(&started, 1, 0)) { WSADATA wsa; WSAStartup(MAKEWORD(2, 2), &wsa); }
++    SOCKET s = socket(dst->sa_family, SOCK_DGRAM, IPPROTO_UDP);
++    if (s == INVALID_SOCKET) return TRUE; /* cannot tell: leave the ping to Wine */
++    BOOL ok = !connect(s, dst, len);
++    closesocket(s);
++    return ok;
++}
++
++static BOOL no_route6(const struct sockaddr_in6 *dst)
++{
++    static const unsigned char any[16];
++    if (!dst || !memcmp(&dst->sin6_addr, any, 16)) return TRUE; /* Wine rejects "::" at once too */
++    struct sockaddr_in6 a = *dst;
++    a.sin6_family = AF_INET6;
++    a.sin6_port = htons(9);
++    return !has_route((struct sockaddr *)&a, sizeof a);
++}
++
++static BOOL no_route4(DWORD dst)
++{
++    struct sockaddr_in a;
++    if (!dst) return TRUE;
++    memset(&a, 0, sizeof a);
++    a.sin_family = AF_INET;
++    a.sin_port = htons(9);
++    a.sin_addr.s_addr = dst;
++    return !has_route((struct sockaddr *)&a, sizeof a);
++}
++
++static DWORD no_ping(void) { SetLastError(11050 /* IP_GENERAL_FAILURE */); return 0; }
++
++static DWORD WINAPI w_Icmp6SendEcho2(HANDLE h, HANDLE event, void *apc, void *ctx, struct sockaddr_in6 *src,
++                                     struct sockaddr_in6 *dst, void *req, WORD req_size, void *opts,
++                                     void *reply, DWORD reply_size, DWORD timeout)
++{
++    if ((event || apc) && no_route6(dst)) return no_ping();
++    return o_Icmp6SendEcho2(h, event, apc, ctx, src, dst, req, req_size, opts, reply, reply_size, timeout);
++}
++
++static DWORD WINAPI w_IcmpSendEcho2(HANDLE h, HANDLE event, void *apc, void *ctx, DWORD dst, void *req,
++                                    WORD req_size, void *opts, void *reply, DWORD reply_size, DWORD timeout)
++{
++    if ((event || apc) && no_route4(dst)) return no_ping();
++    return o_IcmpSendEcho2(h, event, apc, ctx, dst, req, req_size, opts, reply, reply_size, timeout);
++}
++
++static DWORD WINAPI w_IcmpSendEcho2Ex(HANDLE h, HANDLE event, void *apc, void *ctx, DWORD src, DWORD dst, void *req,
++                                      WORD req_size, void *opts, void *reply, DWORD reply_size, DWORD timeout)
++{
++    if ((event || apc) && no_route4(dst)) return no_ping();
++    return o_IcmpSendEcho2Ex(h, event, apc, ctx, src, dst, req, req_size, opts, reply, reply_size, timeout);
++}
++
+ struct export_fix { const char *name; void *fn; void **orig; };
+ 
+ static const struct export_fix k_iphlpapi_fixes[] = {
+@@ -285,6 +359,9 @@
+     { "GetOwnerModuleFromTcpEntry", (void *)not_supported, NULL },
+     { "GetOwnerModuleFromUdp6Entry", (void *)not_supported, NULL },
+     { "GetOwnerModuleFromUdpEntry", (void *)not_supported, NULL },
++    { "Icmp6SendEcho2", (void *)w_Icmp6SendEcho2, (void **)&o_Icmp6SendEcho2 },
++    { "IcmpSendEcho2", (void *)w_IcmpSendEcho2, (void **)&o_IcmpSendEcho2 },
++    { "IcmpSendEcho2Ex", (void *)w_IcmpSendEcho2Ex, (void **)&o_IcmpSendEcho2Ex },
+     { "InitializeIpInterfaceEntry", (void *)not_supported, NULL },
+     { "ResolveIpNetEntry2", (void *)not_supported, NULL },
+     { "SetInterfaceDnsSettings", (void *)not_supported, NULL },
