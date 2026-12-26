@@ -1,6 +1,6 @@
 --- a/shim/nfapi/nfapi.c	2026-12-25 20:40:04.973051478 -0500
 +++ b/shim/nfapi/nfapi.c	2026-12-25 20:40:04.979220293 -0500
-@@ -275,6 +275,80 @@
+@@ -275,6 +275,86 @@
   */
  static DWORD WINAPI not_supported(void) { return ERROR_NOT_SUPPORTED; }
  
@@ -54,7 +54,13 @@
 +    return !has_route((struct sockaddr *)&a, sizeof a);
 +}
 +
-+static DWORD no_ping(void) { SetLastError(11050 /* IP_GENERAL_FAILURE */); return 0; }
++static DWORD no_ping(void)
++{
++    static LONG told;
++    if (!InterlockedExchange(&told, 1)) shimlog("ping not sent: no route to the address (said once)");
++    SetLastError(11050 /* IP_GENERAL_FAILURE */);
++    return 0;
++}
 +
 +static DWORD WINAPI w_Icmp6SendEcho2(HANDLE h, HANDLE event, void *apc, void *ctx, struct sockaddr_in6 *src,
 +                                     struct sockaddr_in6 *dst, void *req, WORD req_size, void *opts,
@@ -81,7 +87,7 @@
  struct export_fix { const char *name; void *fn; void **orig; };
  
  static const struct export_fix k_iphlpapi_fixes[] = {
-@@ -285,6 +359,9 @@
+@@ -285,6 +365,9 @@
      { "GetOwnerModuleFromTcpEntry", (void *)not_supported, NULL },
      { "GetOwnerModuleFromUdp6Entry", (void *)not_supported, NULL },
      { "GetOwnerModuleFromUdpEntry", (void *)not_supported, NULL },
